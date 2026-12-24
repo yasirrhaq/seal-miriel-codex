@@ -50,6 +50,26 @@ const STEP = { get: 'Collect', talk: 'Talk to', accept: 'Accept from', kill: 'De
             <p v-for="(para, n) in quest.d ?? []" :key="n" class="desc">{{ para }}</p>
             <p v-if="quest.how" class="how">{{ quest.how }}</p>
 
+            <section v-if="quest.guide?.sections?.length" class="card">
+                <h3>Walkthrough</h3>
+                <div v-for="(sec, n) in quest.guide.sections" :key="n" class="guide-sec">
+                    <h4 v-if="sec.h">{{ sec.h }}</h4>
+                    <ol class="steps">
+                        <li v-for="(st, k) in sec.steps" :key="k">
+                            <span>{{ st.t }}</span>
+                            <q v-if="st.say">{{ st.say }}</q>
+                            <div v-if="st.npc?.length || st.map?.length || st.item?.length || st.quest?.length" class="refs guide-refs">
+                                <Ref v-for="id in st.npc ?? []" :key="'n' + id" type="npcs" :id="id" />
+                                <Ref v-for="id in st.map ?? []" :key="'m' + id" type="maps" :id="id" />
+                                <Ref v-for="id in st.item ?? []" :key="'i' + id" type="items" :id="id" />
+                                <Ref v-for="id in st.quest ?? []" :key="'q' + id" type="quests" :id="id" />
+                            </div>
+                            <p v-if="st.note" class="note">{{ st.note }}</p>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
             <div class="grid">
                 <section class="card">
                     <h3>Info</h3>

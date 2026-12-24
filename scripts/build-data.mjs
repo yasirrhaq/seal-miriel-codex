@@ -209,6 +209,47 @@ const qb = {};
 for (const q of quests) (qb[Math.floor(q.i / 100)] ??= []).push(q);
 for (const [b, list] of Object.entries(qb)) write(`quests/${b}.json`, list);
 
+// main story in play order: edges from `pre` ({q}) and `next` between main quests, Kahn's sort by journal flag
+const mains = new Map(quests.filter(q => q.t === 'main').map(q => [q.i, q]));
+const after = new Map([...mains.keys()].map(id => [id, new Set()]));
+for (const q of mains.values()) {
+    for (const p of q.pre ?? []) if (mains.has(p.q)) after.get(p.q).add(q.i);
+    for (const n of q.next ?? []) if (mains.has(n)) after.get(q.i).add(n);
+}
+const indeg = new Map([...mains.keys()].map(id => [id, 0]));
+for (const set of after.values()) for (const id of set) indeg.set(id, indeg.get(id) + 1);
+const byFlag = (a, b) => (mains.get(a).flag ?? 1e9) - (mains.get(b).flag ?? 1e9) || a - b;
+const order = [], ready = [...indeg].filter(([, d]) => !d).map(([id]) => id).sort(byFlag);
+while (ready.length) {
+    const id = ready.shift();
+    order.push(id);
+    for (const n of after.get(id)) if (indeg.set(n, indeg.get(n) - 1).get(n) === 0) { ready.push(n); ready.sort(byFlag); }
+}
+for (const id of [...mains.keys()].sort(byFlag)) if (!order.includes(id)) order.push(id); // caught in a cycle
+// separate storylines = connected groups of linked quests; unlinked entries are listed apart, not guessed into order
+const group = new Map([...mains.keys()].map(id => [id, id]));
+const findG = id => (group.get(id) === id ? id : (group.set(id, findG(group.get(id))), group.get(id)));
+for (const [a, set] of after) for (const b of set) group.set(findG(a), findG(b));
+const linked = new Set([...after].flatMap(([a, set]) => (set.size ? [a, ...set] : [])));
+const storyRow = id => {
+    const q = mains.get(id);
+    return prune({
+        i: q.i, n: q.n, ch: q.alt?.replace(/\u0001/g, '…'), lv: q.lv, giver: q.giver, maps: q.maps, how: q.how, rw: q.rw,
+        pre: (q.pre ?? []).map(p => p.q).filter(x => mains.has(x)), next: [...after.get(id)],
+    });
+};
+const lines = new Map();
+for (const id of order) if (linked.has(id)) {
+    const g = findG(id);
+    if (!lines.has(g)) lines.set(g, []);
+    lines.get(g).push(storyRow(id));
+}
+const minLv = l => Math.min(...l.map(q => q.lv?.[0] ?? Infinity));
+write('story.json', {
+    lines: [...lines.values()].sort((a, b) => minLv(a) - minLv(b) || byFlag(a[0].i, b[0].i)),
+    loose: order.filter(id => !linked.has(id)).map(storyRow),
+});
+
 // ---------- crafting, sets, pets, boxes ----------
 const outs = cx('craft_outputs');
 write('crafts.json', cx('crafts').map(c => prune({

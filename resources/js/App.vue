@@ -19,6 +19,7 @@ const nav = [
         ['maps', 'Maps', 'items', it(3676)],
         ['npcs', 'NPCs', 'npcs', () => idx.npcs?.get(361)],
         ['shops', 'NPC shops', 'items', it(749)],
+        ['story', 'Main story', 'quests', () => ({})],
         ['quests', 'Quests', 'quests', () => ({})],
     ]],
     ['Crafting & refining', [
