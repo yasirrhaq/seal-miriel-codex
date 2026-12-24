@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { db, idx, fmt, matches, modalTo } from '../data.js';
 import Thumb from '../components/Thumb.vue';
 import ItemIcon from '../components/ItemIcon.vue';
+import Refs from '../components/Refs.vue';
 
 // Recipes grouped like the game's manuals: type tabs, then one row per manual family
 // ("Production Manual(KW)" 1..n), each level showing materials -> result.
@@ -39,7 +40,9 @@ const gradeOf = n => GRADES.find(g => new RegExp(`[(.\\s]${g}(?![a-z])`, 'i').te
 const grade = ref('');
 const q = ref('');
 const term = computed(() => q.value.trim());
-const hitRecipe = c => !term.value || matches(c, term.value)
+// "Refinement Manual(G)5" is known in game as G5: search the short form too
+const shortName = n => n.replace(/\((\w+)\)\s*(\d+)$/, ' $1$2');
+const hitRecipe = c => !term.value || matches(c, term.value) || matches({ n: shortName(c.n), i: '' }, term.value)
     || (c.m ?? []).some(([id]) => matches({ n: name(id), i: id }, term.value))
     || (c.pool ?? c.out ?? []).some(([id]) => matches({ n: name(id), i: id }, term.value));
 const shown = computed(() => families
@@ -50,6 +53,9 @@ const counts = computed(() => Object.fromEntries(TYPES.map(([t]) => [t, families
 const open = ref({});
 const isOpen = f => open.value[f.name] ?? (!!term.value && shown.value.length <= 6);
 const flip = f => (open.value = { ...open.value, [f.name]: !isOpen(f) });
+// refinement manuals and tickets that exist as items but no recipe uses (G18-20, DG/XG tickets, ...)
+const usedManuals = new Set(db.crafts.flatMap(c => c.man ?? []));
+const noRecipe = db.items.filter(it => TYPES[1][1].test(it.n) && !usedManuals.has(it.i)).map(it => it.i);
 const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map(([id]) => idx.items.get(id)?.c)).filter(Boolean))].join(', ');
 </script>
 
@@ -114,5 +120,9 @@ const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map
             </li>
         </ol>
     </section>
+    <template v-if="type === 'Refinement' && !term && !grade">
+        <Refs title="Refinement manuals and tickets with no recipe" type="items" :list="noRecipe" />
+        <p class="note">These exist as items but no Miriel or codex recipe makes them; open one to see whether a monster, shop or trade gives it.</p>
+    </template>
     <p class="note">Hover an icon for its name; click it to open the item. “Details” opens the full recipe. % under a result is its chance from the Miriel recipe table. Rows marked “codex” aren't in the Miriel recipe table: their materials and results come from the codex (another server) and may not match Miriel.</p>
 </template>

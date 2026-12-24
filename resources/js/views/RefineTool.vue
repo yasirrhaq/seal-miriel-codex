@@ -78,14 +78,14 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
                 <div v-for="(list, k) in data.manuals" :key="k">
                     <h4>{{ MANUAL[k] ?? k }}</h4>
                     <table class="list">
-                        <thead><tr><th scope="col">Manual</th><th scope="col" class="num">Level</th><th scope="col" class="num">%</th></tr></thead>
+                        <thead><tr><th scope="col">Manual recipe</th><th scope="col" class="num">Gear below Lv</th><th scope="col" class="num">%</th></tr></thead>
                         <tbody>
-                            <tr v-for="m in list" :key="m.i"><td><Ref type="items" :id="m.i" /></td><td class="num">{{ m.lv }}</td><td class="num">{{ m.p }}%</td></tr>
+                            <tr v-for="m in list" :key="m.i"><td><Ref type="crafts" :id="m.i" /></td><td class="num">{{ m.lv }}</td><td class="num">{{ m.p }}%</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
-            <p class="note">Level and % as listed in the client's manual table.</p>
+            <p class="note">Each manual adds the grade to gear below that level; % as listed in the client's manual table. Click a manual for its recipe.</p>
         </details>
 
         <details v-if="data.rules" class="card acc-d">

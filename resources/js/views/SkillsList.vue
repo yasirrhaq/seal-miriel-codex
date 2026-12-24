@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, nextTick } from 'vue';
+import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { db, fmt, matches, modalTo, load } from '../data.js';
 import Thumb from '../components/Thumb.vue';
@@ -57,12 +57,8 @@ const flip = key => (open.value = { ...open.value, [key]: !isOpen(key) });
 
 // class tree: a 3rd job (id + 1000) belongs to the 2nd job it came from
 const thirdOf = second => Object.entries(JOBS).filter(([id]) => +id >= 1000 && +id - 1000 === idOf[second]).map(([, n]) => n);
-// clicking a job in the class tree opens the card and jumps to that job's board
-async function pickJob(line, name) {
-    open.value = { ...open.value, [line]: true };
-    await nextTick();
-    document.getElementById('job-' + name)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-}
+// clicking a job in the class path opens that class card in place
+const pickJob = line => (open.value = { ...open.value, [line]: true });
 </script>
 
 <template>
