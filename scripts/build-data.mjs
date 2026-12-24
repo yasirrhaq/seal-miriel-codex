@@ -194,6 +194,14 @@ write('skills.json', cx('skills').map(s => {
     });
 }));
 
+// skill tree (skill.edt + skilltree_N.men): per skill [maxLv, prereq skill, prereq level, char level per skill level, SP per level];
+// per job the in-game board slots (top-left of a 32 px icon) and the tree's bounding box
+const tree = cx('skilltree');
+write('skilltree.json', {
+    rec: Object.fromEntries(Object.entries(tree.skills).map(([id, [, max, pre, preLv, lv, sp]]) => [id, [max, pre, preLv, lv, sp]])),
+    jobs: tree.ui.jobs,
+});
+
 // ---------- quests: slim index + full records bucketed by 100 ----------
 const quests = cx('quests');
 write('quests.json', quests.map(q => prune({ i: q.i, n: q.n, t: q.t, lv: q.lv?.[0], giver: q.giver, maps: q.maps })));

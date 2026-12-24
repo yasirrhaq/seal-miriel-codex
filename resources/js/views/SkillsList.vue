@@ -1,8 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { db, fmt, matches, modalTo } from '../data.js';
+import { db, fmt, matches, modalTo, load } from '../data.js';
 import Thumb from '../components/Thumb.vue';
+import SkillBoard from '../components/SkillBoard.vue';
 
 // Basic skills first, then one card per class line: 1st job, its 2nd jobs, their 3rd jobs.
 const route = useRoute();
@@ -36,6 +37,12 @@ const lines = computed(() => Object.entries(JOBS).filter(([id]) => tierOf(+id) =
 // classes the id table doesn't place (e.g. Beggar)
 const other = computed(() => [...byClass.value].filter(([j]) => !BASIC[j] && !(j in idOf)).map(([name, list]) => ({ name, list })));
 const TIER = ['1st job', '2nd job', '3rd job'];
+
+// in-game tree boards; until they load (or for a job without one) the tile grid is shown
+const tree = ref(null);
+load('skilltree').then(t => (tree.value = t)).catch(() => {});
+const view = ref('tree');
+const boardFor = name => (view.value === 'tree' && !term.value ? tree.value?.jobs[idOf[name]] : null);
 </script>
 
 <template>
@@ -45,8 +52,13 @@ const TIER = ['1st job', '2nd job', '3rd job'];
     </header>
     <form class="filters" role="search" @submit.prevent>
         <input v-model="q" type="search" placeholder="Search a skill or a class" aria-label="Search skills">
+        <div class="tabs" role="group" aria-label="Layout">
+            <button type="button" :class="{ on: view === 'tree' }" :aria-pressed="view === 'tree'" @click="view = 'tree'">Skill tree</button>
+            <button type="button" :class="{ on: view === 'list' }" :aria-pressed="view === 'list'" @click="view = 'list'">List</button>
+        </div>
     </form>
     <p v-if="!skills.length" class="empty">No skill matches “{{ q }}”.</p>
+    <p v-else-if="view === 'tree' && !term" class="note">Arrows point from the skill you need first; the number on an arrow is the level that skill needs, the badge is the character level to learn it. Hover a skill to light up its path.</p>
 
     <section v-if="basic.length" class="card skill-line">
         <h2 class="line-head">Basic skills <small>everyone</small></h2>
@@ -70,7 +82,8 @@ const TIER = ['1st job', '2nd job', '3rd job'];
                     <div class="tier-label">{{ TIER[t] }}</div>
                     <div v-for="j in jobs" :key="j.name" class="job-block">
                         <h3>{{ j.name }} <small>{{ j.list.length }}</small></h3>
-                        <div class="skill-grid">
+                        <SkillBoard v-if="boardFor(j.name)" :job="boardFor(j.name)" :rec="tree.rec" />
+                        <div v-else class="skill-grid">
                             <RouterLink v-for="s in j.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
                                 <Thumb type="skills" :row="s" :size="36" />
                                 <span>{{ s.n }}</span>
