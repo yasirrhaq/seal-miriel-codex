@@ -9,6 +9,7 @@ import Thumb from './Thumb.vue';
 const props = defineProps({ job: Object, rec: Object });
 const route = useRoute();
 const ICON = 32, PAD = 14;
+const SCALE = 36 / ICON; // fixed scale: every icon is 36 px, same as the list tiles
 const [tx, ty, tw, th] = props.job.tree;
 const W = tw + PAD * 2, H = th + PAD * 2;
 const slots = computed(() => Object.entries(props.job.slots).map(([id, [x, y]]) => {
@@ -40,7 +41,8 @@ const tip = s => [s.row?.n ?? `#${s.id}`, s.learn ? `learn at Lv ${s.learn}` : '
 </script>
 
 <template>
-    <div class="board" :style="{ aspectRatio: `${W} / ${H}` }">
+    <div class="board-wrap">
+    <div class="board" :style="{ width: `${W * SCALE}px`, aspectRatio: `${W} / ${H}` }">
         <svg :viewBox="`0 0 ${W} ${H}`" aria-hidden="true">
             <defs>
                 <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" /></marker>
@@ -58,5 +60,6 @@ const tip = s => [s.row?.n ?? `#${s.id}`, s.learn ? `learn at Lv ${s.learn}` : '
             <Thumb type="skills" :row="s.row" :size="64" />
             <span v-if="s.learn" class="learn">{{ s.learn }}</span>
         </RouterLink>
+    </div>
     </div>
 </template>

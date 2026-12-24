@@ -8,9 +8,11 @@ import SkillBoard from '../components/SkillBoard.vue';
 // Basic skills first, then one card per class line: 1st job, its 2nd jobs, their 3rd jobs.
 const route = useRoute();
 const JOBS = { 1: 'Warrior', 2: 'Knight', 3: 'Jester', 4: 'Mage', 5: 'Priest', 6: 'Craftsman', 9: 'Hunter', 31: 'Cook', 11: 'Berserker', 12: 'Renegade', 13: 'Assassin', 14: 'Ice Wizard', 15: 'Templar', 16: 'Demolitionist', 19: 'Archer', 21: 'Swordmaster', 22: 'Defender', 23: 'Gambler', 24: 'Fire Wizard', 25: 'Apostle', 26: 'Artisan', 29: 'Gunner', 131: 'Chef', 231: 'Food Fighter', 1011: 'Hellbringer', 1012: 'Gladiator', 1013: 'Shadow Dancer', 1014: 'Frostlord', 1015: 'Crusader', 1016: 'Devastator', 1019: 'Windrunner', 1021: 'Bloodreaver', 1022: 'Paladin', 1023: 'High Roller', 1024: 'Pyromancer', 1025: 'Lightbringer', 1026: 'Warforger', 1029: 'Sharpshooter', 1131: 'Feastmaster', 1231: 'Grill Slayer' };
-// class ids: 2nd job = 1st + 10/20 (Cook: +100/+200), 3rd job = 2nd + 1000
-const firstOf = id => (id >= 1000 ? firstOf(id - 1000) : id >= 100 ? id % 100 : id >= 10 ? id % 10 : id);
-const tierOf = id => (id >= 1000 ? 3 : id >= 10 ? 2 : 1);
+// base classes are listed, not derived: Cook is 31, which a digit rule would file under Warrior (1).
+// 2nd job = base + 10/20 (Cook: +100/+200), 3rd job = 2nd + 1000
+const BASE = [1, 2, 3, 4, 5, 6, 9, 31];
+const firstOf = id => (id >= 1000 ? firstOf(id - 1000) : BASE.includes(id) ? id : id >= 100 ? id % 100 : id % 10);
+const tierOf = id => (id >= 1000 ? 3 : BASE.includes(id) ? 1 : 2);
 const idOf = Object.fromEntries(Object.entries(JOBS).map(([id, n]) => [n, +id]));
 const BASIC = { Common: 'Common', 'Element / passive': 'Element & passive' };
 
@@ -43,6 +45,11 @@ const tree = ref(null);
 load('skilltree').then(t => (tree.value = t)).catch(() => {});
 const view = ref('tree');
 const boardFor = name => (view.value === 'tree' && !term.value ? tree.value?.jobs[idOf[name]] : null);
+
+// accordion: closed by default, a search opens every card that has a match
+const open = ref({});
+const isOpen = key => open.value[key] ?? !!term.value;
+const flip = key => (open.value = { ...open.value, [key]: !isOpen(key) });
 </script>
 
 <template>
@@ -60,9 +67,12 @@ const boardFor = name => (view.value === 'tree' && !term.value ? tree.value?.job
     <p v-if="!skills.length" class="empty">No skill matches “{{ q }}”.</p>
     <p v-else-if="view === 'tree' && !term" class="note">Arrows point from the skill you need first; the number on an arrow is the level that skill needs, the badge is the character level to learn it. Hover a skill to light up its path.</p>
 
-    <section v-if="basic.length" class="card skill-line">
-        <h2 class="line-head">Basic skills <small>everyone</small></h2>
-        <div v-for="g in basic" :key="g.label" class="job-block">
+    <section v-if="basic.length" class="card skill-line acc">
+        <button type="button" class="acc-head" :aria-expanded="isOpen('basic')" @click="flip('basic')">
+            <span class="line-head">Basic skills <small>everyone · {{ basic.reduce((a, g) => a + g.list.length, 0) }} skills</small></span>
+            <span class="chev" aria-hidden="true">▸</span>
+        </button>
+        <div v-for="g in isOpen('basic') ? basic : []" :key="g.label" class="job-block">
             <h3>{{ g.label }} <small>{{ g.list.length }}</small></h3>
             <div class="skill-grid">
                 <RouterLink v-for="s in g.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
@@ -75,9 +85,12 @@ const boardFor = name => (view.value === 'tree' && !term.value ? tree.value?.job
     </section>
 
     <div class="line-grid">
-        <section v-for="l in lines" :key="l.name" class="card skill-line">
-            <h2 class="line-head">{{ l.name }} <small>{{ l.total }} skills</small></h2>
-            <template v-for="(jobs, t) in l.jobs" :key="t">
+        <section v-for="l in lines" :key="l.name" class="card skill-line acc">
+            <button type="button" class="acc-head" :aria-expanded="isOpen(l.name)" @click="flip(l.name)">
+                <span class="line-head">{{ l.name }} <small>{{ l.total }} skills · {{ l.jobs.flat().map(j => j.name).join(', ') }}</small></span>
+                <span class="chev" aria-hidden="true">▸</span>
+            </button>
+            <template v-for="(jobs, t) in isOpen(l.name) ? l.jobs : []" :key="t">
                 <div v-if="jobs.length" class="tier-block">
                     <div class="tier-label">{{ TIER[t] }}</div>
                     <div v-for="j in jobs" :key="j.name" class="job-block">
@@ -94,9 +107,12 @@ const boardFor = name => (view.value === 'tree' && !term.value ? tree.value?.job
                 </div>
             </template>
         </section>
-        <section v-for="o in other" :key="o.name" class="card skill-line">
-            <h2 class="line-head">{{ o.name }} <small>{{ o.list.length }} skills</small></h2>
-            <div class="skill-grid">
+        <section v-for="o in other" :key="o.name" class="card skill-line acc">
+            <button type="button" class="acc-head" :aria-expanded="isOpen(o.name)" @click="flip(o.name)">
+                <span class="line-head">{{ o.name }} <small>{{ o.list.length }} skills</small></span>
+                <span class="chev" aria-hidden="true">▸</span>
+            </button>
+            <div v-if="isOpen(o.name)" class="skill-grid">
                 <RouterLink v-for="s in o.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
                     <Thumb type="skills" :row="s" :size="36" />
                     <span>{{ s.n }}</span>

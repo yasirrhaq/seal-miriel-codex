@@ -327,7 +327,8 @@ section[data-tier="Common"], section[data-tier="Uncommon"], section[data-tier="R
 .site-foot { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .8rem; }
 
 /* ---------- skill tree board ---------- */
-.board { position: relative; width: 100%; max-width: 560px; border-radius: var(--radius-sm); background: radial-gradient(circle at 30% 20%, var(--surface-2), var(--surface) 75%); border: 1px solid var(--line); }
+.board-wrap { overflow-x: auto; padding-bottom: 4px; }
+.board { position: relative; flex: none; border-radius: var(--radius-sm); background: radial-gradient(circle at 30% 20%, var(--surface-2), var(--surface) 75%); border: 1px solid var(--line); }
 .board svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .board line { stroke: var(--soft); stroke-width: 1.4; opacity: .55; transition: opacity .15s; }
 .board marker path { fill: var(--soft); }
@@ -353,3 +354,11 @@ section[data-tier="Common"], section[data-tier="Uncommon"], section[data-tier="R
 .guide-sec + .guide-sec { margin-top: .9rem; }
 .guide-sec h4 { margin: 0 0 .5rem; font-size: .9rem; color: var(--accent); }
 .guide-refs { margin-top: .35rem; }
+
+/* ---------- skill accordion ---------- */
+.acc { gap: .6rem; }
+.acc-head { width: 100%; justify-content: space-between; border: 0; background: none; padding: 0; text-align: left; }
+.acc-head:hover .line-head { text-decoration: underline; }
+.acc-head .chev { color: var(--soft); transition: transform .15s; }
+.acc-head[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.acc-head small { display: block; margin-top: .15rem; }
