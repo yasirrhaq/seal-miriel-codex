@@ -453,3 +453,7 @@ td.down { color: var(--soft); }
 .trade-chip { white-space: nowrap; text-overflow: ellipsis; }
 .recipe-out { align-items: center; }
 .out-name { font-size: .85rem; font-weight: 500; }
+/* exchanges: full names, wrapping inside an equal-width chip instead of an ellipsis */
+.trade .ref, .trade-chip { height: auto; min-height: 34px; padding-top: .3rem; padding-bottom: .3rem; }
+.trade .ref > span, .trade-chip { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+.trade-chip small { margin-left: auto; flex: none; color: var(--soft); font-size: .72rem; }

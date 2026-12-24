@@ -76,7 +76,7 @@ const where = npc => (idx.npcMaps[npc] ?? []).map(m => idx.maps.get(m)?.n).filte
                         <div class="trade-col">
                             <span class="col-label">You get</span>
                             <Ref v-for="([id, k], j) in e.give ?? []" :key="j" type="items" :id="id" :q="k" :title="idx.items.get(id)?.n" />
-                            <span v-if="e.random" class="trade-chip">🎲 Random reward<template v-if="e.times > 1"> · {{ e.times }} outcomes</template></span>
+                            <span v-if="e.random" class="trade-chip">🎲 Random reward<small v-if="e.times > 1">{{ e.times }} outcomes</small></span>
                             <span v-if="e.cegel > 0" class="trade-chip"><b>{{ fmt(e.cegel) }}</b> Cegel</span>
                             <span v-if="e.exp" class="trade-chip"><b>{{ fmt(e.exp) }}</b> EXP</span>
                             <span v-if="e.fame" class="trade-chip"><b>{{ fmt(e.fame) }}</b> fame</span>
