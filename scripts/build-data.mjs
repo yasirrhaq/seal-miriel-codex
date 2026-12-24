@@ -311,9 +311,29 @@ write('exchanges.json', mr('drop-finder/quests.json').rows
 
 // ---------- crafting, sets, pets, boxes ----------
 const outs = cx('craft_outputs');
-write('crafts.json', cx('crafts').map(c => prune({
-    i: c.i, n: c.n, m: c.m, man: c.man, out: outs[c.i]?.out?.map(([id, q]) => [id, q]), p: outs[c.i]?.success_pct, note: outs[c.i]?.notes,
-})));
+// Miriel recipe rows (same id + same materials as the codex recipe) win: their `mix` pool lists every result
+// with cumulative weights out of 1,000,000, i.e. real chances. Codex results (read from manual text) fill the rest.
+const mCraft = mr('site/data/craft.json');
+const matKey = m => JSON.stringify([...(m ?? [])].map(([a, b]) => [+a, +b]).sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+const poolOf = mix => {
+    const rows = mCraft.mix?.[mix];
+    if (!rows?.length) return undefined;
+    const total = rows.at(-1)[1];
+    return rows.map(([id, cum], n) => [id, +(((cum - (n ? rows[n - 1][1] : 0)) / total) * 100).toFixed(2)]);
+};
+write('crafts.json', cx('crafts').map(c => {
+    const row = mCraft.rows?.[c.i];
+    // Miriel keeps the main material apart in `base`; the codex list includes it
+    const miriel = row && matKey([...(row.base ? [row.base] : []), ...(row.materials ?? [])]) === matKey(c.m) ? row : null;
+    const pool = miriel ? poolOf(miriel.mix) : undefined;
+    return prune({
+        i: c.i, n: c.n, m: c.m, man: c.man,
+        pool, // [[item, % chance]] from Miriel
+        out: pool ? undefined : outs[c.i]?.out?.map(([id, q]) => [id, q]),
+        p: pool ? undefined : outs[c.i]?.success_pct, note: pool ? undefined : outs[c.i]?.notes,
+        fee: miriel?.fee ?? c.f, exp: miriel?.exp, src: miriel ? 'miriel' : 'codex',
+    });
+}));
 write('sets.json', cx('sets'));
 write('pets.json', cx('pets').map(p => prune({ i: p.i, n: p.n, kind: p.kind, lv: p.lv, fam: p.fam, gen: p.gen, d: p.d, stats: p.stats, food: p.food, eats: p.eats, evo: p.evo })));
 write('chests.json', Object.fromEntries(Object.entries(cx('chests')).map(([id, [, list]]) => [id, list])));

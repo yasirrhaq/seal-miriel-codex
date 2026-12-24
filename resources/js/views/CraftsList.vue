@@ -36,7 +36,7 @@ const q = ref('');
 const term = computed(() => q.value.trim());
 const hitRecipe = c => !term.value || matches(c, term.value)
     || (c.m ?? []).some(([id]) => matches({ n: name(id), i: id }, term.value))
-    || (c.out ?? []).some(([id]) => matches({ n: name(id), i: id }, term.value));
+    || (c.pool ?? c.out ?? []).some(([id]) => matches({ n: name(id), i: id }, term.value));
 const shown = computed(() => families
     .filter(f => term.value || f.type === type.value)
     .map(f => ({ ...f, hits: f.list.filter(hitRecipe) }))
@@ -45,7 +45,7 @@ const counts = computed(() => Object.fromEntries(TYPES.map(([t]) => [t, families
 const open = ref({});
 const isOpen = f => open.value[f.name] ?? (!!term.value && shown.value.length <= 6);
 const flip = f => (open.value = { ...open.value, [f.name]: !isOpen(f) });
-const results = f => [...new Set(f.list.flatMap(c => (c.out ?? []).map(([id]) => idx.items.get(id)?.c)).filter(Boolean))].join(', ');
+const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map(([id]) => idx.items.get(id)?.c)).filter(Boolean))].join(', ');
 </script>
 
 <template>
@@ -81,16 +81,25 @@ const results = f => [...new Set(f.list.flatMap(c => (c.out ?? []).map(([id]) =>
                 </div>
                 <span class="arrow" aria-hidden="true">→</span>
                 <div class="recipe-out">
-                    <RouterLink v-for="([id, k], j) in c.out ?? []" :key="j" :to="modalTo(route, 'items', id)" class="mat out" :title="name(id)">
-                        <ItemIcon :im="idx.items.get(id)?.im" :size="28" />
-                        <small v-if="k > 1">×{{ fmt(k) }}</small>
-                    </RouterLink>
-                    <span v-if="c.out?.length === 1" class="out-name">{{ name(c.out[0][0]) }}</span>
-                    <span v-if="!c.out?.length" class="note">result not recorded</span>
+                    <template v-if="c.pool">
+                        <RouterLink v-for="[id, pct] in c.pool.slice(0, 6)" :key="id" :to="modalTo(route, 'items', id)" class="mat out" :title="`${name(id)} · ${pct}%`">
+                            <ItemIcon :im="idx.items.get(id)?.im" :size="28" />
+                            <small>{{ pct }}%</small>
+                        </RouterLink>
+                        <RouterLink v-if="c.pool.length > 6" :to="modalTo(route, 'crafts', c.i)" class="note">+{{ c.pool.length - 6 }} more</RouterLink>
+                    </template>
+                    <template v-else>
+                        <RouterLink v-for="([id, k], j) in c.out ?? []" :key="j" :to="modalTo(route, 'items', id)" class="mat out" :title="name(id)">
+                            <ItemIcon :im="idx.items.get(id)?.im" :size="28" />
+                            <small v-if="k > 1">×{{ fmt(k) }}</small>
+                        </RouterLink>
+                        <span v-if="c.out?.length === 1" class="out-name">{{ name(c.out[0][0]) }}</span>
+                        <span v-if="!c.out?.length" class="note">result not recorded</span>
+                    </template>
                 </div>
                 <span v-if="c.p !== undefined" class="badge">{{ c.p }}%</span>
             </li>
         </ol>
     </section>
-    <p class="note">Hover an icon for its name; click it to open the item. The number on the left opens the full recipe. Results with several icons are a random pool from the manual's description.</p>
+    <p class="note">Hover an icon for its name; click it to open the item. The number on the left opens the full recipe. % under a result is its chance from the Miriel recipe table; results without % come from the codex.</p>
 </template>

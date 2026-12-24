@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { db, idx, fmt, signed, itemDetail } from '../data.js';
+import { db, idx, fmt, signed, itemDetail, load } from '../data.js';
 import ItemIcon from '../components/ItemIcon.vue';
 import Facts from '../components/Facts.vue';
 import Refs from '../components/Refs.vue';
@@ -47,6 +47,10 @@ const use = computed(() => {
     return u && [['HP', u.hp && '+' + fmt(u.hp)], ['AP', u.ap && '+' + fmt(u.ap)], ['Cooldown', u.cd && u.cd + ' s']];
 });
 const pet = computed(() => idx.pets.get(props.id));
+// letter / item quest started by this item: what to hand in, to whom, and the reward
+const letters = ref(null);
+load('letters').then(l => (letters.value = new Map(l.map(x => [x.item, x])))).catch(() => {});
+const letter = computed(() => letters.value?.get(props.id) ?? null);
 // monster variants share name and level; list each once, like the codex does
 const drops = computed(() => {
     const seen = new Set();
@@ -59,6 +63,8 @@ const drops = computed(() => {
         .map(([m, g]) => [m, 0, g])
         .sort((a, b) => (idx.monsters.get(a[0])?.lv ?? 0) - (idx.monsters.get(b[0])?.lv ?? 0));
 });
+// only gear shows stats: quest items, materials etc. reuse those columns for other values
+const GEAR = new Set(['Weapon', 'Armor', 'Accessory', 'Costume', 'Pet', 'Guarder']);
 const SOURCE = { miriel: 'Miriel', codex: 'Codex', 'miriel+codex': 'Miriel, extra fields from Codex' };
 </script>
 
@@ -86,7 +92,7 @@ const SOURCE = { miriel: 'Miriel', codex: 'Codex', 'miriel+codex': 'Miriel, extr
                     <RouterLink v-if="detail?.rk" to="/refining" class="btn">Refine rates</RouterLink>
                 </div>
             </section>
-            <section v-if="stats.length" class="card">
+            <section v-if="stats.length && GEAR.has(item.c)" class="card">
                 <h3>Stats</h3>
                 <Facts :rows="stats" />
             </section>
@@ -101,6 +107,32 @@ const SOURCE = { miriel: 'Miriel', codex: 'Codex', 'miriel+codex': 'Miriel, extr
             </section>
         </div>
 
+        <section v-if="letter" class="card">
+            <h3>Letter quest · {{ letter.n }}</h3>
+            <p v-for="(d, n) in letter.d ?? []" :key="n" class="desc">{{ d }}</p>
+            <ol class="letter-steps">
+                <li v-for="(s, n) in letter.steps" :key="n">
+                    <div class="evo-row">
+                        <span class="evo-label">Hand in</span>
+                        <div class="refs">
+                            <Ref v-for="([id, k], j) in s.need ?? []" :key="j" type="items" :id="id" :q="k" />
+                            <span v-if="!s.need?.length" class="note">nothing recorded</span>
+                        </div>
+                    </div>
+                    <div v-if="s.npc" class="evo-row"><span class="evo-label">To</span><div class="refs"><Ref type="npcs" :id="s.npc" /></div></div>
+                    <div v-if="s.items?.length || s.fame || s.cegel || s.exp" class="evo-row">
+                        <span class="evo-label">You get</span>
+                        <div class="refs">
+                            <Ref v-for="([id, k], j) in s.items ?? []" :key="j" type="items" :id="id" :q="k" />
+                            <span v-if="s.fame" class="badge">{{ fmt(s.fame) }} fame</span>
+                            <span v-if="s.cegel" class="badge">{{ fmt(s.cegel) }} Cegel</span>
+                            <span v-if="s.exp" class="badge">{{ fmt(s.exp) }} EXP</span>
+                        </div>
+                    </div>
+                </li>
+            </ol>
+            <p class="note">Source: {{ letter.src === 'miriel' ? 'Miriel quest journal' : 'codex' }}</p>
+        </section>
         <Refs title="Contains" type="items" :list="db.chests[item.i] ?? []" />
         <Refs title="Dropped by" type="monsters" :list="drops" />
         <Refs title="Sold by" type="npcs" :list="idx.soldBy[item.i] ?? []" />

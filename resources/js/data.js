@@ -39,7 +39,7 @@ export function thumbOf(type, row) {
         case 'items': return row.im ? { im: row.im } : null;
         case 'pets': return thumbOf('items', idx.items.get(row.i));
         case 'sets': return thumbOf('items', row.m.map(id => idx.items.get(id)).find(x => x?.im));
-        case 'crafts': return thumbOf('items', idx.items.get(row.out?.[0]?.[0] ?? row.man?.[0]));
+        case 'crafts': return thumbOf('items', idx.items.get(row.pool?.[0]?.[0] ?? row.out?.[0]?.[0] ?? row.man?.[0]));
         case 'monsters': case 'npcs': return row.img ? { src: row.img } : null;
         case 'skills': return row.icon ? { src: row.icon } : null;
         case 'maps': return row.img ? { src: row.img } : null;
@@ -73,7 +73,7 @@ function buildIndexes() {
     for (const [box, ids] of Object.entries(db.chests)) for (const id of ids) push(idx.inBox, id, +box);
     for (const c of db.crafts) {
         for (const [id] of c.m ?? []) push(idx.craftUses, id, c.i);
-        for (const [id] of c.out ?? []) push(idx.craftMakes, id, c.i);
+        for (const [id] of c.pool ?? c.out ?? []) push(idx.craftMakes, id, c.i);
         for (const id of c.man ?? []) push(idx.manualFor, id, c.i);
     }
     for (const s of db.sets.sets) for (const id of s.m) push(idx.setsOf, id, s.i);
