@@ -63,6 +63,8 @@ const popStyle = computed(() => {
         bottom: y > 300 ? `${100 - (y / 512) * 100}%` : 'auto',
     };
 });
+// a waypoint is an NPC marker named like one of this map's gates ("To Lime"); the gate says where it leads
+const gateTo = row => props.map.gates?.find(g => g.n === row?.n)?.to;
 const drops = row => (row?.drops ?? []).flatMap(([, ids]) => ids).slice(0, 6);
 watch(() => props.map.i, () => (pop.value = null));
 watch([focus, showNpcs], () => (pop.value = null));
@@ -110,6 +112,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
                             <div>
                                 <b>{{ h.row?.n ?? '#' + h.id }}</b>
                                 <small v-if="h.kind === 'monsters'">Lv {{ h.row?.lv ?? '?' }}<template v-if="h.row?.el"> · {{ h.row.el }}</template></small>
+                                <small v-else-if="gateTo(h.row)">Waypoint → {{ idx.maps.get(gateTo(h.row))?.n ?? 'map #' + gateTo(h.row) }}</small>
                                 <small v-else>NPC<template v-if="h.row?.shop?.length"> · shop, {{ h.row.shop.length }} items</template></small>
                             </div>
                         </div>
@@ -123,7 +126,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
                             <ItemIcon v-for="id in h.row.shop.slice(0, 8)" :key="id" :im="idx.items.get(id)?.im" :size="24" :title="idx.items.get(id)?.n" />
                         </div>
                         <div class="pop-actions">
-                            <RouterLink v-if="h.row" :to="modalTo(route, h.kind, h.id)" class="btn tiny">Details</RouterLink>
+                            <RouterLink v-if="h.kind === 'npcs' && gateTo(h.row)" :to="modalTo(route, 'maps', gateTo(h.row))" class="btn tiny go">Go to {{ idx.maps.get(gateTo(h.row))?.n ?? 'map' }}</RouterLink>
+                            <RouterLink v-else-if="h.row" :to="modalTo(route, h.kind, h.id)" class="btn tiny">Details</RouterLink>
                             <button v-if="h.kind === 'monsters'" type="button" class="tiny" @click="toggle(h.id)">{{ focus === h.id ? 'Show all' : 'Only this' }}</button>
                         </div>
                     </div>

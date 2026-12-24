@@ -553,3 +553,14 @@ td.down { color: var(--soft); }
 .lead { margin-bottom: 1rem; }
 .filters .num { width: 6.5rem; }
 .picker > input[type="search"] { box-sizing: border-box; height: 38px; width: 100%; font-size: .9rem; }
+
+/* exchanges: is it a real repeatable exchange or a quest step */
+.trade-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px .4rem; }
+.kind-tag { font-size: .7rem; font-weight: 700; padding: .12rem .5rem; border-radius: 6px; }
+.kind-tag.exchange { background: rgb(95 207 126 / .14); color: var(--t-uncommon); }
+.kind-tag.quest { background: rgb(195 135 242 / .16); color: var(--t-vrare); }
+.kind-tag.needs { background: var(--accent-soft); color: var(--accent); }
+.trade-kind .ref { font-size: .78rem; padding-top: .1rem; padding-bottom: .1rem; }
+.src-tag { margin-left: auto; font-size: .66rem; font-weight: 600; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 .35rem; }
+.trade .trade-kind .ref { width: auto; height: auto; min-height: 0; padding: .1rem .5rem .1rem .25rem; border-radius: 999px; }
+.pop-actions .btn.go { border-color: var(--accent); color: var(--accent); }

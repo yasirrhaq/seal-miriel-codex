@@ -333,13 +333,39 @@ for (const q of quests.filter(q => q.src === 'token' && q.item && !letters.has(q
 write('letters.json', [...letters.values()]);
 
 // ---------- exchanges ("tukar barang"): Miriel NPC talk actions that take items and give something back ----------
-write('exchanges.json', mr('drop-finder/quests.json').rows
+// Every row is Miriel data. A row that sets a quest flag or names a quest is a quest step (one-time); a row
+// that needs a flag unlocks after that quest; anything else is a plain, repeatable exchange.
+// Codex rewards are used only to fill a quest step whose Miriel row has no EXP/fame/Cegel at all (tagged codex).
+const questById = new Map(quests.map(q => [q.i, q]));
+const exStats = { quest: 0, needsQuest: 0, plain: 0, codexFill: 0, mismatch: [] };
+write('exchanges.json', talkRows
     .filter(r => r.need?.length && (r.give?.length || r.random || r.cegel > 0 || r.exp || r.fame))
-    .map(r => prune({
-        npc: r.npcs?.[0]?.id || undefined, who: r.npcs?.[0]?.name, t: r.title,
-        need: r.need.map(x => [x.id, x.qty]), give: (r.give ?? []).map(x => [x.id, x.qty]),
-        cegel: r.cegel, exp: r.exp, fame: r.fame, random: r.random ? true : undefined,
-    })));
+    .map(r => {
+        const questId = r.flag != null ? questByFlag.get(r.flag) : undefined;
+        const isQuest = r.flag != null || r.quest != null;
+        const needs = r.require?.flag ? questByFlag.get(r.require.flag) ?? `flag ${r.require.flag}` : undefined;
+        const row = {
+            npc: r.npcs?.[0]?.id || undefined, who: r.npcs?.[0]?.name, t: r.title,
+            need: r.need.map(x => [x.id, x.qty]), give: (r.give ?? []).map(x => [x.id, x.qty]),
+            cegel: r.cegel, exp: r.exp, fame: r.fame, random: r.random ? true : undefined,
+            kind: isQuest ? 'quest' : 'exchange', quest: questId, qname: r.quest ?? undefined, needs,
+        };
+        isQuest ? exStats.quest++ : exStats.plain++;
+        if (needs) exStats.needsQuest++;
+        const rw = questId ? questById.get(questId)?.rw : null;
+        if (rw && isQuest) {
+            const none = !r.exp && !r.fame && !(r.cegel > 0);
+            if (none && (rw.exp || rw.fame || rw.cegel)) {
+                Object.assign(row, { exp: rw.exp, fame: rw.fame, cegel: rw.cegel, codexRw: true });
+                exStats.codexFill++;
+            } else if (!none && ((rw.fame && r.fame && rw.fame !== r.fame) || (rw.cegel && r.cegel > 0 && rw.cegel !== r.cegel))) {
+                exStats.mismatch.push([r.npcs?.[0]?.name, r.title, { miriel: [r.fame, r.cegel], codex: [rw.fame, rw.cegel] }]);
+            }
+        }
+        return prune(row);
+    }));
+console.log(`exchanges: ${exStats.plain} plain, ${exStats.quest} quest steps, ${exStats.needsQuest} need a quest, ${exStats.codexFill} rewards filled from codex, ${exStats.mismatch.length} fame/Cegel differ from codex`);
+if (exStats.mismatch.length) console.log('  e.g.', JSON.stringify(exStats.mismatch.slice(0, 3)));
 
 // ---------- crafting, sets, pets, boxes ----------
 const outs = cx('craft_outputs');

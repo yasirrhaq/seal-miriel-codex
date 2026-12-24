@@ -33,6 +33,7 @@ const trades = computed(() => {
 
 const q = ref('');
 const gets = ref('');
+const kind = ref('');
 const cost = ref('');
 const map = ref('');
 const sort = ref('npc');
@@ -46,6 +47,12 @@ const GETS = {
     noexp: ['No EXP', e => !e.exp],
     nofame: ['No fame', e => !e.fame],
     nocegel: ['No Cegel', e => !(e.cegel > 0)],
+};
+const TYPES = {
+    exchange: ['Exchanges only (repeatable)', e => e.kind === 'exchange'],
+    open: ['Exchanges with no quest needed', e => e.kind === 'exchange' && !e.needs],
+    locked: ['Needs a quest first', e => !!e.needs],
+    quest: ['Quest steps (one-time)', e => e.kind === 'quest'],
 };
 const COSTS = { fee: ['Costs Cegel', e => e.cegel < 0], free: ['No Cegel fee', e => !(e.cegel < 0)] };
 const handIn = e => e.need.reduce((a, [, k]) => a + (k ?? 1), 0);
@@ -63,6 +70,7 @@ const mapOptions = computed(() => [...new Set(trades.value.flatMap(mapsOf))].map
 const rows = computed(() => {
     const term = q.value.trim();
     let out = trades.value.filter(e =>
+        (!kind.value || TYPES[kind.value][1](e)) &&
         (!gets.value || GETS[gets.value][1](e)) &&
         (!cost.value || COSTS[cost.value][1](e)) &&
         (!map.value || mapsOf(e).includes(+map.value)) &&
@@ -83,8 +91,8 @@ const byNpc = computed(() => {
     return [...m.values()];
 });
 const npcCount = computed(() => new Set(rows.value.map(e => e.npc ?? e.who)).size);
-watch([q, gets, cost, map, sort], () => (limit.value = 40));
-const reset = () => { q.value = gets.value = cost.value = map.value = ''; sort.value = 'npc'; };
+watch([q, kind, gets, cost, map, sort], () => (limit.value = 40));
+const reset = () => { q.value = kind.value = gets.value = cost.value = map.value = ''; sort.value = 'npc'; };
 </script>
 
 <template>
@@ -98,6 +106,8 @@ const reset = () => { q.value = gets.value = cost.value = map.value = ''; sort.v
     <template v-else>
         <form class="filters" role="search" @submit.prevent>
             <input v-model="q" type="search" placeholder="Search an item, NPC or trade" aria-label="Search exchanges">
+            <label><span>Type</span>
+                <select v-model="kind"><option value="">Everything</option><option v-for="(o, k) in TYPES" :key="k" :value="k">{{ o[0] }}</option></select></label>
             <label><span>You get</span>
                 <select v-model="gets"><option value="">Anything</option><option v-for="(o, k) in GETS" :key="k" :value="k">{{ o[0] }}</option></select></label>
             <label><span>Cost</span>
@@ -143,6 +153,6 @@ const reset = () => { q.value = gets.value = cost.value = map.value = ''; sort.v
         <button v-if="(sort === 'npc' ? byNpc.length : rows.length) > limit" type="button" class="more" @click="limit += 40">
             Show more ({{ fmt((sort === 'npc' ? byNpc.length : rows.length) - limit) }} left)
         </button>
-        <p class="note">Rewards and fees come from Miriel's NPC dialogue tables. A negative Cegel value there is a fee, shown as “Cegel fee” on the side you give.</p>
+        <p class="note">“Exchange · repeatable” trades set no quest flag, so they can be repeated; “Quest step” trades record quest progress and normally work once. Rewards and fees come from Miriel's NPC dialogue tables. A negative Cegel value there is a fee, shown as “Cegel fee” on the side you give.</p>
     </template>
 </template>
