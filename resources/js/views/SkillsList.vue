@@ -1,9 +1,10 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { db, fmt, matches, modalTo, load } from '../data.js';
 import Thumb from '../components/Thumb.vue';
 import SkillBoard from '../components/SkillBoard.vue';
+import ClassTree from '../components/ClassTree.vue';
 
 // Basic skills first, then one card per class line: 1st job, its 2nd jobs, their 3rd jobs.
 const route = useRoute();
@@ -50,6 +51,15 @@ const boardFor = name => (view.value === 'tree' && !term.value ? tree.value?.job
 const open = ref({});
 const isOpen = key => open.value[key] ?? !!term.value;
 const flip = key => (open.value = { ...open.value, [key]: !isOpen(key) });
+
+// class tree: a 3rd job (id + 1000) belongs to the 2nd job it came from
+const thirdOf = second => Object.entries(JOBS).filter(([id]) => +id >= 1000 && +id - 1000 === idOf[second]).map(([, n]) => n);
+// clicking a job in the class tree opens the card and jumps to that job's board
+async function pickJob(line, name) {
+    open.value = { ...open.value, [line]: true };
+    await nextTick();
+    document.getElementById('job-' + name)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
 </script>
 
 <template>
@@ -90,13 +100,14 @@ const flip = key => (open.value = { ...open.value, [key]: !isOpen(key) });
                 <span class="line-head">{{ l.name }} <small>{{ l.total }} skills · {{ l.jobs.flat().map(j => j.name).join(', ') }}</small></span>
                 <span class="chev" aria-hidden="true">▸</span>
             </button>
+            <ClassTree :jobs="l.jobs" :third-of="thirdOf" @pick="name => pickJob(l.name, name)" />
             <!-- 1st job on its own row; 2nd and 3rd job share a row when there is room -->
             <div v-for="(row, r) in isOpen(l.name) ? [[0], [1, 2]] : []" :key="r" class="tier-row">
             <template v-for="t in row" :key="t">
                 <div v-if="l.jobs[t].length" class="tier-block">
                     <div class="tier-label">{{ TIER[t] }}</div>
                     <div class="tier-jobs">
-                    <div v-for="j in l.jobs[t]" :key="j.name" class="job-block">
+                    <div v-for="j in l.jobs[t]" :id="'job-' + j.name" :key="j.name" class="job-block">
                         <h3>{{ j.name }} <small>{{ j.list.length }}</small></h3>
                         <SkillBoard v-if="boardFor(j.name)" :job="boardFor(j.name)" :rec="tree.rec" />
                         <div v-else class="skill-grid">

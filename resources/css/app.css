@@ -475,3 +475,22 @@ td.down { color: var(--soft); }
 .recipe-step:hover { background: none; }
 .recipe-end { display: flex; align-items: center; gap: .5rem; justify-self: end; }
 @media (max-width: 700px) { .recipe-end { grid-column: 1 / -1; } }
+
+/* ---------- class tree (1st -> 2nd -> 3rd job) ---------- */
+.class-tree { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: .2rem 0; }
+.class-node { flex: none; display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .75rem .35rem .4rem; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); text-align: left; }
+.class-node:hover { border-color: var(--accent); }
+.class-node b { display: block; font-size: .9rem; line-height: 1.2; }
+.class-node small { display: block; color: var(--soft); font-size: .72rem; }
+.class-node.root { border-color: var(--accent); background: var(--accent-soft); }
+.class-node.root b { color: var(--accent); }
+.class-kids { position: relative; display: flex; flex-direction: column; gap: .5rem; margin-left: 28px; }
+.class-kids::before { content: ''; position: absolute; left: -28px; top: 50%; width: 14px; border-top: 2px solid var(--line); }
+.class-branch { position: relative; display: flex; align-items: center; padding-left: 14px; }
+.class-branch::before { content: ''; position: absolute; left: 0; top: 50%; width: 14px; border-top: 2px solid var(--line); }
+.class-branch::after { content: ''; position: absolute; left: -14px; top: 0; bottom: 0; border-left: 2px solid var(--line); }
+.class-branch:first-child::after { top: 50%; }
+.class-branch:last-child::after { bottom: 50%; }
+.class-branch:only-child::after { display: none; }
+.class-link { flex: none; width: 24px; border-top: 2px solid var(--line); }
+.line-grid { grid-template-columns: 1fr; }
