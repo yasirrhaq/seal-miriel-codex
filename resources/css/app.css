@@ -494,3 +494,4 @@ td.down { color: var(--soft); }
 .class-branch:only-child::after { display: none; }
 .class-link { flex: none; width: 24px; border-top: 2px solid var(--line); }
 .line-grid { grid-template-columns: 1fr; }
+.warn-note { margin: 0; padding: .55rem .75rem; border-radius: var(--radius-sm); border: 1px solid rgb(232 178 94 / .45); background: var(--accent-soft); color: var(--ink); font-size: .88rem; }

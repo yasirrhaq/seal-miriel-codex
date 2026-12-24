@@ -29,6 +29,7 @@ const pool = computed(() => [...(craft.value?.pool ?? [])].sort((a, b) => b[1] -
             </div>
         </header>
         <p v-if="manualText" class="desc">{{ manualText }}</p>
+        <p v-if="craft.src === 'codex'" class="warn-note">This recipe isn't in the Miriel recipe table. Its materials{{ craft.out?.length ? ' and results' : '' }} come from the codex (another server) and may not match Miriel; some codex recipes list obviously wrong materials.</p>
 
         <div class="grid">
             <section class="card">

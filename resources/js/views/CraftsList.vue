@@ -10,7 +10,8 @@ import ItemIcon from '../components/ItemIcon.vue';
 const route = useRoute();
 const TYPES = [
     ['Production', /Production Manual/i],
-    ['Refinement', /Refinement Manual/i],
+    // refinement covers manuals, tickets, scrolls and books ("Ref. Manual", "Refinement Ticket(XG)", "Refine Scroll")
+    ['Refinement', /Refine(ment)?\b.*(Manual|Ticket|Scroll|Book)|Ref\. Manual/i],
     ['Bombs', /Bomb|Grenade|Dynamite/i],
     ['Gear', /Helmet|Top|Bottom|Shoes|Head|Chest|Ancient Knight|God Dragon|Advanced Manual/i],
     ['Other', /./],
@@ -32,6 +33,10 @@ const families = (() => {
 })();
 
 const type = ref('Production');
+// grade written in the recipe name: (XG), .XG, XG Aura ...; checked longest first so DG isn't read as G
+const GRADES = ['XG', 'DG', 'G'];
+const gradeOf = n => GRADES.find(g => new RegExp(`[(.\\s]${g}(?![a-z])`, 'i').test(n)) ?? '';
+const grade = ref('');
 const q = ref('');
 const term = computed(() => q.value.trim());
 const hitRecipe = c => !term.value || matches(c, term.value)
@@ -39,7 +44,7 @@ const hitRecipe = c => !term.value || matches(c, term.value)
     || (c.pool ?? c.out ?? []).some(([id]) => matches({ n: name(id), i: id }, term.value));
 const shown = computed(() => families
     .filter(f => term.value || f.type === type.value)
-    .map(f => ({ ...f, hits: f.list.filter(hitRecipe) }))
+    .map(f => ({ ...f, hits: f.list.filter(c => hitRecipe(c) && (!grade.value || gradeOf(c.n) === grade.value)) }))
     .filter(f => f.hits.length));
 const counts = computed(() => Object.fromEntries(TYPES.map(([t]) => [t, families.filter(f => f.type === t).reduce((a, f) => a + f.list.length, 0)])));
 const open = ref({});
@@ -55,6 +60,10 @@ const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map
     </header>
     <form class="filters" role="search" @submit.prevent>
         <input v-model="q" type="search" placeholder="Search a recipe, a material or what it makes" aria-label="Search recipes">
+        <label>
+            <span>Grade</span>
+            <select v-model="grade"><option value="">All</option><option v-for="g in GRADES" :key="g" :value="g">{{ g }}</option></select>
+        </label>
         <div v-if="!term" class="tabs" role="tablist">
             <button v-for="[t] in TYPES" :key="t" type="button" role="tab" :aria-selected="type === t" :class="{ on: type === t }" @click="type = t">{{ t }} <small>{{ counts[t] }}</small></button>
         </div>
@@ -98,11 +107,12 @@ const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map
                     </template>
                 </div>
                 <span class="recipe-end">
+                    <span v-if="c.src === 'codex'" class="badge soft" title="Not in the Miriel recipe table; materials and results come from the codex (other server)">codex</span>
                     <span v-if="c.p !== undefined" class="badge">{{ c.p }}%</span>
                     <RouterLink :to="modalTo(route, 'crafts', c.i)" class="btn tiny">Details</RouterLink>
                 </span>
             </li>
         </ol>
     </section>
-    <p class="note">Hover an icon for its name; click it to open the item. “Details” opens the full recipe. % under a result is its chance from the Miriel recipe table; results without % come from the codex.</p>
+    <p class="note">Hover an icon for its name; click it to open the item. “Details” opens the full recipe. % under a result is its chance from the Miriel recipe table. Rows marked “codex” aren't in the Miriel recipe table: their materials and results come from the codex (another server) and may not match Miriel.</p>
 </template>
