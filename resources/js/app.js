@@ -19,6 +19,9 @@ const router = createRouter({
         { path: '/refining', component: view('RefineTool') },
         { path: '/exp', component: view('ExpTool') },
         { path: '/story', component: view('StoryTool') },
+        { path: '/dungeons', component: view('DungeonsTool') },
+        { path: '/letters', component: view('LettersTool') },
+        { path: '/exchanges', component: view('ExchangesTool') },
         { path: '/:rest(.*)*', component: view('NotFound') },
     ],
     // opening/closing a modal only changes ?m, so keep the list's scroll position

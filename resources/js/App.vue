@@ -19,8 +19,11 @@ const nav = [
         ['maps', 'Maps', 'items', it(3676)],
         ['npcs', 'NPCs', 'npcs', () => idx.npcs?.get(361)],
         ['shops', 'NPC shops', 'items', it(749)],
+        ['exchanges', 'Exchanges', 'items', it(1398)],
+        ['dungeons', 'Dungeons & raids', 'monsters', () => ({ img: 'monsters/m302.webp' })],
         ['story', 'Main story', 'quests', () => ({})],
         ['quests', 'Quests', 'quests', () => ({})],
+        ['letters', 'Letter quests', 'items', it(711)],
     ]],
     ['Crafting & refining', [
         ['crafts', 'Crafting', 'items', it(4371)],

@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import { load } from '../data.js';
 import Ref from '../components/Ref.vue';
 
-// Success and failure table per refine kind (codex client data; the server decides the real roll).
+// Refine rates per kind, rune stones (+% for a gem), protection items, refinement manuals and the game's rules.
 const data = ref(null);
 const failed = ref(false);
 const kind = ref('1');
@@ -13,6 +13,8 @@ const fetchData = () => {
 };
 fetchData();
 const levels = computed(() => data.value?.levels[kind.value] ?? []);
+const runesFor = gem => (data.value?.runes ?? []).filter(r => r.gem === gem).sort((a, b) => a.add - b.add);
+const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] items', C: 'Critical [C] items' };
 </script>
 
 <template>
@@ -25,18 +27,71 @@ const levels = computed(() => data.value?.levels[kind.value] ?? []);
         </div>
         <div class="table-wrap">
             <table class="list">
-                <thead><tr><th scope="col">To +</th><th scope="col">Gem</th><th scope="col" class="num">Success</th><th scope="col">On failure</th><th scope="col">Note</th></tr></thead>
+                <thead><tr><th scope="col">To +</th><th scope="col">Gem</th><th scope="col" class="num">Success</th><th scope="col">With a rune stone</th><th scope="col">On failure</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                     <tr v-for="l in levels" :key="l.lv">
                         <td>+{{ l.lv }}</td>
                         <td><Ref type="items" :id="l.gem" /></td>
                         <td class="num"><span class="rate" :style="{ '--p': l.p + '%' }">{{ l.p }}%</span></td>
+                        <td>
+                            <template v-if="l.lv >= 4 && l.p < 100 && runesFor(l.gem).length">
+                                <span v-for="r in runesFor(l.gem)" :key="r.i" class="rune-rate"><span class="rate" :style="{ '--p': Math.min(100, l.p + r.add) + '%' }">{{ Math.min(100, l.p + r.add) }}%</span> <small>+{{ r.add }}</small></span>
+                            </template>
+                            <span v-else class="note">—</span>
+                        </td>
                         <td>{{ data.fail[l.fail] ?? '—' }}</td>
                         <td class="note">{{ l.text }}</td>
                     </tr>
                 </tbody>
             </table>
         </div>
-        <p class="note">Rates are from the client files (codex); Miriel's server may differ.</p>
+        <p class="note">Rates are from the client files (codex); Miriel's server may differ. “With a rune stone” adds the rune's bonus to the base rate; the game only takes rune stones from +3 upward.</p>
+
+        <div class="grid refine-extra">
+            <section v-if="data.runes?.length" class="card">
+                <h3>Rune stones</h3>
+                <ul class="plain">
+                    <li v-for="r in data.runes" :key="r.i" class="evo-row">
+                        <Ref type="items" :id="r.i" />
+                        <span class="badge">+{{ r.add }}%</span>
+                        <span class="note">with</span>
+                        <Ref type="items" :id="r.gem" />
+                    </li>
+                </ul>
+                <p v-if="data.rules?.runeFrom" class="note">{{ data.rules.runeFrom }} {{ data.rules.runeFee }}</p>
+            </section>
+            <section v-if="data.helpers?.length" class="card">
+                <h3>Protection items</h3>
+                <ul class="plain">
+                    <li v-for="h in data.helpers" :key="h.i" class="helper">
+                        <Ref type="items" :id="h.i" />
+                        <p class="note">{{ h.text }}</p>
+                    </li>
+                </ul>
+            </section>
+        </div>
+
+        <section v-if="data.manuals" class="card">
+            <h3>Refinement manuals</h3>
+            <div class="manual-grid">
+                <div v-for="(list, k) in data.manuals" :key="k">
+                    <h4>{{ MANUAL[k] ?? k }}</h4>
+                    <table class="list">
+                        <thead><tr><th scope="col">Manual</th><th scope="col" class="num">Level</th><th scope="col" class="num">%</th></tr></thead>
+                        <tbody>
+                            <tr v-for="m in list" :key="m.i"><td><Ref type="items" :id="m.i" /></td><td class="num">{{ m.lv }}</td><td class="num">{{ m.p }}%</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="note">Level and % as listed in the client's manual table.</p>
+        </section>
+
+        <section v-if="data.rules" class="card">
+            <h3>Rules from the refine window</h3>
+            <ul class="rules">
+                <li v-for="(text, k) in data.rules" :key="k">{{ text }}</li>
+            </ul>
+        </section>
     </template>
 </template>

@@ -245,10 +245,67 @@ for (const id of order) if (linked.has(id)) {
     lines.get(g).push(storyRow(id));
 }
 const minLv = l => Math.min(...l.map(q => q.lv?.[0] ?? Infinity));
-write('story.json', {
-    lines: [...lines.values()].sort((a, b) => minLv(a) - minLv(b) || byFlag(a[0].i, b[0].i)),
-    loose: order.filter(id => !linked.has(id)).map(storyRow),
-});
+// Episode 2 = everything reachable from "Part 1 Ending"; the rest of that storyline is Episode 1
+const p1 = [...mains.values()].find(q => q.n === 'Part 1 Ending')?.i;
+const ep2 = new Set();
+const walk = id => { for (const n of after.get(id) ?? []) if (!ep2.has(n)) { ep2.add(n); walk(n); } };
+if (p1) walk(p1);
+const sortedLines = [...lines.values()].sort((a, b) => minLv(a) - minLv(b) || byFlag(a[0].i, b[0].i));
+for (const l of sortedLines) if (p1 && l.some(q => q.i === p1)) {
+    for (const q of l) q.ep = ep2.has(q.i) ? 2 : 1;
+    // nothing in Episode 1 depends on Episode 2, so Episode 1 first is still a valid play order
+    l.sort((a, b) => a.ep - b.ep);
+}
+write('story.json', { lines: sortedLines, loose: order.filter(id => !linked.has(id)).map(storyRow) });
+
+// ---------- dungeons: instance/raid/dungeon maps with monsters, bosses, rewards, missions, entries ----------
+const DUNGEON_KINDS = /Dungeon|Instance|Raid|dimension|Survival/i;
+const NOT_A_FIGHT = new Set(['trap', 'effect', 'circle', 'fire', 'box', 'gather']);
+const monById = new Map(monsters.map(m => [m.i, m]));
+const fighter = id => {
+    const m = monById.get(id);
+    return m && !NOT_A_FIGHT.has(kinds[id]?.k) && !/^\[Stealth\]|Trap_|Magic Circle|Sound Effect/i.test(m.n);
+};
+const missionsByMap = {};
+for (const q of quests) for (const s of q.steps ?? []) if (s.k === 'dungeon' && s.map) push(missionsByMap, s.map, q.i);
+const entries = {};
+for (const m of maps) for (const g of m.gates ?? []) if (g.to !== m.i) push(entries, g.to, prune({ from: m.i, lv: g.lv, n: g.n }));
+write('dungeons.json', maps.filter(m => DUNGEON_KINDS.test(m.k ?? '')).map(m => {
+    const fights = (m.mons ?? []).filter(fighter);
+    const named = fights.filter(id => /^\[Boss\]/i.test(monById.get(id).n));
+    const strongest = [...fights].sort((a, b) => (monById.get(b).hp ?? 0) - (monById.get(a).hp ?? 0)).slice(0, 3);
+    return prune({
+        i: m.i, n: m.n, k: m.k, img: m.img,
+        family: m.n.replace(/\s*\((?:C|B|A|X Data)\)$|\s+\d+(?:st|nd|rd|th)? floor$|\s+B Map$|\s+\d+$/i, '').trim(),
+        mons: fights, boss: named.length ? named : undefined, top: named.length ? undefined : strongest,
+        rewards: extra.dun?.[m.i], missions: uniq(missionsByMap[m.i] ?? []),
+        entry: (entries[m.i] ?? []).filter(e => e.from !== m.i),
+    });
+}));
+
+// ---------- letter quests: an item (often a monster drop) starts a quest; Miriel item quests win ----------
+const journal = mr('site/data/quest_journal.json');
+const letters = new Map();
+for (const q of journal.itemQuests ?? []) letters.set(q.item, prune({
+    item: q.item, n: q.title, d: q.pages, npc: q.npc,
+    steps: (q.steps ?? []).map(s => prune({ npc: s.npc, need: s.need, cegel: s.reward?.cegel, exp: s.reward?.exp, fame: s.reward?.fame, items: s.reward?.items })),
+    src: 'miriel',
+}));
+for (const q of quests.filter(q => q.src === 'token' && q.item && !letters.has(q.item))) letters.set(q.item, prune({
+    item: q.item, n: q.n, quest: q.i,
+    steps: (q.v ?? []).map(v => prune({ npc: v.npcs?.[0], need: v.give, cegel: v.rw?.cegel, exp: v.rw?.exp, fame: v.rw?.fame, items: v.rw?.items })),
+    src: 'codex',
+}));
+write('letters.json', [...letters.values()]);
+
+// ---------- exchanges ("tukar barang"): Miriel NPC talk actions that take items and give something back ----------
+write('exchanges.json', mr('drop-finder/quests.json').rows
+    .filter(r => r.need?.length && (r.give?.length || r.random || r.cegel > 0 || r.exp || r.fame))
+    .map(r => prune({
+        npc: r.npcs?.[0]?.id || undefined, who: r.npcs?.[0]?.name, t: r.title,
+        need: r.need.map(x => [x.id, x.qty]), give: (r.give ?? []).map(x => [x.id, x.qty]),
+        cegel: r.cegel, exp: r.exp, fame: r.fame, random: r.random ? true : undefined,
+    })));
 
 // ---------- crafting, sets, pets, boxes ----------
 const outs = cx('craft_outputs');
@@ -259,7 +316,11 @@ write('sets.json', cx('sets'));
 write('pets.json', cx('pets').map(p => prune({ i: p.i, n: p.n, kind: p.kind, lv: p.lv, fam: p.fam, gen: p.gen, d: p.d, stats: p.stats, food: p.food, eats: p.eats, evo: p.evo })));
 write('chests.json', Object.fromEntries(Object.entries(cx('chests')).map(([id, [, list]]) => [id, list])));
 write('consumables.json', cx('consumables'));
-write('refine.json', { kinds: opts.refineKinds, fail: opts.failModes, levels: opts.refine });
+const refineExtra = cx('refine');
+write('refine.json', {
+    kinds: opts.refineKinds, fail: opts.failModes, levels: opts.refine,
+    runes: refineExtra.runes, helpers: refineExtra.helpers?.map(h => ({ i: h.i, text: h.text })), manuals: refineExtra.manuals, rules: refineExtra.rules,
+});
 const stats = cx('stats');
 write('exp.json', { maxLv: stats.maxLv, exp: stats.exp });
 
