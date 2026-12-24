@@ -1,0 +1,221 @@
+// Builds public/data/ from the codex dump (../seal-codex-data) and the Miriel archive (../seal-miriel).
+// Merge rule: Miriel wins wherever it has a record (names, levels, prices, stats, descriptions,
+// icons, Bale stats and drops); the codex fills everything Miriel lacks.
+// Usage: node scripts/build-data.mjs [codexDir] [mirielDir]
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { inflateSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const CODEX = resolve(process.argv[2] ?? join(root, '../seal-codex-data'));
+const MIRIEL = resolve(process.argv[3] ?? join(root, '../seal-miriel'));
+const OUT = join(root, 'public/data');
+
+const read = p => JSON.parse(readFileSync(p, 'utf8'));
+const cx = name => read(join(CODEX, name + '.json'));
+const mr = p => read(join(MIRIEL, p));
+const write = (name, data) => {
+    mkdirSync(dirname(join(OUT, name)), { recursive: true });
+    writeFileSync(join(OUT, name), JSON.stringify(data));
+};
+const push = (map, key, value) => (map[key] ??= []).push(value);
+const uniq = list => [...new Set(list)];
+const prune = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== 0 && v !== '' && !(Array.isArray(v) && !v.length)));
+
+for (const dir of [CODEX, MIRIEL]) if (!existsSync(dir)) throw new Error('missing source dir ' + dir);
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+const JOBS = { 0: 'Beginner', 1: 'Warrior', 2: 'Knight', 3: 'Jester', 4: 'Mage', 5: 'Priest', 6: 'Craftsman', 7: 'Game Master', 8: 'Vagabond', 9: 'Hunter', 11: 'Berserker', 12: 'Renegade', 13: 'Assassin', 14: 'Ice Wizard', 15: 'Templar', 16: 'Demolitionist', 19: 'Archer', 21: 'Swordmaster', 22: 'Defender', 23: 'Gambler', 24: 'Fire Wizard', 25: 'Apostle', 26: 'Artisan', 29: 'Gunner', 31: 'Cook', 131: 'Chef', 231: 'Food Fighter', 1011: 'Hellbringer', 1012: 'Gladiator', 1013: 'Shadow Dancer', 1014: 'Frostlord', 1015: 'Crusader', 1016: 'Devastator', 1019: 'Windrunner', 1021: 'Bloodreaver', 1022: 'Paladin', 1023: 'High Roller', 1024: 'Pyromancer', 1025: 'Lightbringer', 1026: 'Warforger', 1029: 'Sharpshooter', 1131: 'Feastmaster', 1231: 'Grill Slayer' };
+const MIRIEL_STATS = { damage: 'Damage', magic_power: 'Magic Power', defense: 'Defense', attack_speed: 'Attack Speed', critical_rate: 'Critical', evasion_rate: 'Evasion', movement_speed: 'Moving Speed' };
+const CODEX_STATS = { atk: 'Damage', mag: 'Magic Power', def: 'Defense', spd: 'Attack Speed' };
+const titleCase = s => s.replace(/(^|[\s_-])(\w)/g, (_, a, b) => (a ? ' ' : '') + b.toUpperCase());
+
+// ---------- items ----------
+const codexItems = cx('items');
+const codexDesc = cx('item_desc');
+const mirielIndex = new Map(mr('drop-finder/items.json').items.map(x => [x.id, x]));
+const mirielDetail = new Map();
+for (const f of readdirSync(join(MIRIEL, 'drop-finder/item-details')))
+    for (const [id, d] of Object.entries(mr('drop-finder/item-details/' + f))) mirielDetail.set(+id, d);
+
+const iconsMeta = read(join(CODEX, 'assets/icons/manifest.json'));
+
+// Some Miriel atlas cells are empty; those items fall back to the codex sprite.
+// Minimal decoder for the atlases' format only: 8-bit RGBA, non-interlaced PNG.
+const atlasAlpha = new Map();
+function loadAtlas(file) {
+    const b = readFileSync(join(MIRIEL, 'drop-finder/icons', file));
+    const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+    if (b[24] !== 8 || b[25] !== 6 || b[28] !== 0) throw new Error(`${file}: expected 8-bit RGBA non-interlaced PNG`);
+    const idat = [];
+    for (let p = 8; p < b.length;) {
+        const len = b.readUInt32BE(p), type = b.toString('ascii', p + 4, p + 8);
+        if (type === 'IDAT') idat.push(b.subarray(p + 8, p + 8 + len));
+        p += 12 + len;
+    }
+    const raw = inflateSync(Buffer.concat(idat));
+    const stride = w * 4, px = Buffer.alloc(stride * h);
+    for (let y = 0; y < h; y++) {
+        const f = raw[y * (stride + 1)], row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+        for (let x = 0; x < stride; x++) {
+            const a = x >= 4 ? px[y * stride + x - 4] : 0, up = y ? px[(y - 1) * stride + x] : 0, ul = y && x >= 4 ? px[(y - 1) * stride + x - 4] : 0;
+            const pa = Math.abs(up - ul), pb = Math.abs(a - ul), pc = Math.abs(a + up - 2 * ul);
+            const pred = [0, a, up, (a + up) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? up : ul][f];
+            px[y * stride + x] = (row[x] + pred) & 255;
+        }
+    }
+    return { w, h, px };
+}
+function cellEmpty(file, cell) {
+    if (!atlasAlpha.has(file)) atlasAlpha.set(file, loadAtlas(file));
+    const { w, h, px } = atlasAlpha.get(file);
+    const x0 = (cell % 16) * 32, y0 = Math.floor(cell / 16) * 32;
+    if (x0 + 32 > w || y0 + 32 > h) return true;
+    for (let y = y0; y < y0 + 32; y++) for (let x = x0; x < x0 + 32; x++) if (px[(y * w + x) * 4 + 3]) return false;
+    return true;
+}
+// self-check: Dusk Shield's cell has pixels; a decoder bug would otherwise silently drop icons
+if (cellEmpty('itemicon1.png', 217)) throw new Error('PNG decoder self-check failed: itemicon1.png cell 217 reads as empty');
+const items = new Map();
+for (const c of codexItems) {
+    items.set(c.i, prune({
+        i: c.i, n: c.n, c: c.c, s: c.s, lv: c.lv, fame: c.fame, buy: c.buy, sell: c.sell, set: c.set, rq: c.rq,
+        job: c.job !== undefined ? [JOBS[c.job] ?? 'Class ' + c.job] : undefined,
+        st: prune(Object.fromEntries(Object.entries(CODEX_STATS).map(([k, label]) => [label, c[k]]))),
+        im: c.ic && Math.floor(c.ic / iconsMeta.perSheet) < iconsMeta.sheets ? ['icons/sheet' + (Math.floor(c.ic / iconsMeta.perSheet) + 1) + '.webp', c.ic % iconsMeta.perSheet] : undefined,
+        src: 'codex',
+    }));
+}
+for (const [id, m] of mirielIndex) {
+    const d = mirielDetail.get(id) ?? {};
+    const base = items.get(id) ?? { i: id, c: titleCase(m.category), s: titleCase(m.category) };
+    const stats = d.stats ? prune(Object.fromEntries(Object.entries(MIRIEL_STATS).map(([k, label]) => [label, d.stats[k]]))) : base.st;
+    items.set(id, prune({
+        ...base, n: m.name, lv: m.level, sell: m.sell, buy: d.buy ?? base.buy, fame: d.fame ?? base.fame,
+        job: m.jobs?.length ? m.jobs : base.job, st: stats,
+        im: m.icon !== null && m.atlas && !cellEmpty(m.atlas, m.icon % 256) ? ['micons/' + m.atlas, m.icon % 256] : base.im,
+        src: items.has(id) ? 'miriel+codex' : 'miriel',
+    }));
+}
+const itemList = [...items.values()].sort((a, b) => a.i - b.i);
+// list fields stay in items.json; the rest (stats, prices, description) goes in 1000-id buckets loaded per item
+const LIST_KEYS = ['i', 'n', 'c', 's', 'lv', 'job', 'im'];
+write('items.json', itemList.map(it => Object.fromEntries(LIST_KEYS.filter(k => k in it).map(k => [k, it[k]]))));
+const opts = cx('item_options');
+const details = {};
+for (const it of itemList) {
+    const rest = Object.fromEntries(Object.entries(it).filter(([k]) => !LIST_KEYS.includes(k)));
+    const text = mirielDetail.get(it.i)?.description || codexDesc[it.i];
+    const o = opts.items[it.i];
+    // codex option columns, only the ones it marks verified
+    const opt = o?.o ? prune(Object.fromEntries(opts.order.map((k, n) => [k, opts.labels[k].verified ? o.o[n] : 0])
+        .filter(([, v]) => v).map(([k, v]) => [opts.labels[k].name + (opts.labels[k].unit === '%' ? ' %' : ''), v]))) : undefined;
+    (details[Math.floor(it.i / 1000)] ??= {})[it.i] = prune({ ...rest, d: text, opt, rk: o?.rk });
+}
+for (const [b, d] of Object.entries(details)) write(`items/${b}.json`, d);
+
+// ---------- maps / spawns / gates ----------
+const codexMaps = cx('maps');
+const spawns = cx('spawns');
+const gates = cx('gates');
+const extraMons = cx('map_monsters_extra');
+const monMaps = {};
+for (const [mapId, sp] of Object.entries(spawns)) for (const mon of Object.keys(sp.s ?? {})) push(monMaps, mon, +mapId);
+for (const [mapId, list] of Object.entries(extraMons)) for (const { id } of list) push(monMaps, id, +mapId);
+const npcPlaces = {};
+const maps = codexMaps.map(m => {
+    for (const n of m.npcs ?? []) push(npcPlaces, n.id, [m.i, n.p ?? []]); // p = list of [x, y] spots on that map
+    const sp = spawns[m.i] ?? {};
+    return prune({
+        i: m.i, n: m.n, k: gates[m.i]?.k, img: sp.img,
+        mons: uniq([...Object.entries(sp.s ?? {}).map(([id, pts]) => +id), ...(extraMons[m.i] ?? []).map(x => x.id)]),
+        cnt: prune(Object.fromEntries(Object.entries(sp.s ?? {}).map(([id, pts]) => [id, pts.length]))),
+        npcs: uniq((m.npcs ?? []).map(n => n.id)),
+        gates: (gates[m.i]?.g ?? []).map(g => prune({ n: g.n, to: g.to, lv: g.lv })),
+    });
+});
+write('maps.json', maps);
+// spawn/NPC points per map, in the 512 x 512 pixel space of its minimap/terrain image; loaded when a map opens
+for (const m of codexMaps) {
+    const sp = spawns[m.i];
+    if (!sp?.img) continue;
+    write(`spawns/${m.i}.json`, prune({
+        mons: sp.s, places: sp.p,
+        npcs: (m.npcs ?? []).filter(n => n.p?.length).map(n => [n.id, n.p]),
+    }));
+}
+
+// ---------- monsters + drops ----------
+const codexDrops = cx('drops');
+const defeat = cx('defeat_drops');
+const extra = cx('extra_drops');
+const monImg = cx('monster_images');
+const kinds = cx('monster_kinds');
+const DROP_GROUP = { m: 'Materials', c: 'Consumables', e: 'Equipment' };
+const bales = new Map(mr('drop-finder/bales.json').bales.map(b => [b.id, b]));
+const tiers = mr('site/data/drop_info.json').tiers;
+const monsters = cx('monsters').map(c => {
+    const b = bales.get(c.i);
+    let drops;
+    if (b) {
+        drops = tiers.map((t, n) => [t, b.drops.filter(d => d.tier === n).map(d => d.id)]).filter(([, ids]) => ids.length);
+    } else {
+        drops = Object.entries(codexDrops[c.loot] ?? {}).map(([k, ids]) => [DROP_GROUP[k] ?? k, ids]);
+        if (extra.mon?.[c.i]) drops.push(['Special', extra.mon[c.i]]);
+    }
+    if (defeat[c.i]) drops.push(['On defeat', defeat[c.i].map(([id]) => id)]);
+    return prune({
+        i: c.i, n: b?.name ?? c.n, lv: b?.level ?? c.lv, hp: b?.hp ?? c.hp, atk: c.atk, def: c.def, exp: c.exp, eva: c.eva, el: c.el,
+        k: kinds[c.i]?.k, img: monImg[c.i], maps: uniq(monMaps[c.i] ?? []), mmaps: b?.maps, drops,
+        src: b ? 'miriel+codex' : 'codex',
+    });
+});
+write('monsters.json', monsters);
+
+// ---------- npcs + shops ----------
+const shops = cx('shops');
+const npcImg = cx('npc_images');
+const npcKinds = cx('npc_kinds');
+write('npcs.json', cx('npcs').map(n => prune({
+    i: n.i, n: n.n, lv: n.lv, hp: n.hp, img: npcImg[n.i], k: npcKinds[n.i]?.k,
+    shop: n.shop ? (shops[n.shop] ?? []).filter(Boolean) : undefined, at: npcPlaces[n.i],
+})));
+
+// ---------- skills ----------
+const skillDetail = cx('skills_detail');
+write('skills.json', cx('skills').map(s => {
+    const d = skillDetail[s.i] ?? {};
+    return prune({
+        i: s.i, n: s.n, j: s.j, d: s.d, req: d.req_lv, max: d.max_lv, icon: d.icon, type: d.skill_type, el: d.element,
+        pre: d.prereq ? [d.prereq.id, d.prereq.lv] : undefined,
+        lv: (d.levels ?? []).map(l => prune({ lv: l.lv, req: l.req_lv, ap: l.ap, cd: l.cooldown, dur: l.duration, rng: l.range, dmg: l.damage_pct, text: l.text })),
+    });
+}));
+
+// ---------- quests: slim index + full records bucketed by 100 ----------
+const quests = cx('quests');
+write('quests.json', quests.map(q => prune({ i: q.i, n: q.n, t: q.t, lv: q.lv?.[0], giver: q.giver, maps: q.maps })));
+const qb = {};
+for (const q of quests) (qb[Math.floor(q.i / 100)] ??= []).push(q);
+for (const [b, list] of Object.entries(qb)) write(`quests/${b}.json`, list);
+
+// ---------- crafting, sets, pets, boxes ----------
+const outs = cx('craft_outputs');
+write('crafts.json', cx('crafts').map(c => prune({
+    i: c.i, n: c.n, m: c.m, man: c.man, out: outs[c.i]?.out?.map(([id, q]) => [id, q]), p: outs[c.i]?.success_pct, note: outs[c.i]?.notes,
+})));
+write('sets.json', cx('sets'));
+write('pets.json', cx('pets').map(p => prune({ i: p.i, n: p.n, kind: p.kind, lv: p.lv, fam: p.fam, gen: p.gen, d: p.d, stats: p.stats, food: p.food, eats: p.eats, evo: p.evo })));
+write('chests.json', Object.fromEntries(Object.entries(cx('chests')).map(([id, [, list]]) => [id, list])));
+write('consumables.json', cx('consumables'));
+write('refine.json', { kinds: opts.refineKinds, fail: opts.failModes, levels: opts.refine });
+const stats = cx('stats');
+write('exp.json', { maxLv: stats.maxLv, exp: stats.exp });
+
+// ---------- assets ----------
+cpSync(join(CODEX, 'assets'), OUT, { recursive: true });
+cpSync(join(MIRIEL, 'drop-finder/icons'), join(OUT, 'micons'), { recursive: true });
+write('version.json', { built: new Date().toISOString(), items: itemList.length, monsters: monsters.length, quests: quests.length });
+console.log(`items ${itemList.length}, monsters ${monsters.length} (${bales.size} Miriel), maps ${maps.length}, quests ${quests.length}`);

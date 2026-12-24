@@ -1,0 +1,1 @@
+{"tile": 32, "perRow": 16, "perSheet": 256, "sheets": 21, "rule": "sheet = icon // 256 + 1, cell = icon % 256"}

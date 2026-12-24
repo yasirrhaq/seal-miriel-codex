@@ -1,0 +1,116 @@
+<script setup>
+import { ref, computed, watch } from 'vue';
+import { db, idx, fmt, signed, itemDetail } from '../data.js';
+import ItemIcon from '../components/ItemIcon.vue';
+import Facts from '../components/Facts.vue';
+import Refs from '../components/Refs.vue';
+import Ref from '../components/Ref.vue';
+import NotFound from './NotFound.vue';
+
+const props = defineProps({ id: Number });
+const item = computed(() => idx.items.get(props.id));
+const detail = ref(null);
+const failed = ref(false);
+
+async function fetchDetail() {
+    detail.value = null;
+    failed.value = false;
+    try {
+        detail.value = await itemDetail(props.id);
+    } catch {
+        failed.value = true;
+    }
+}
+watch(() => props.id, fetchDetail, { immediate: true });
+
+const REQ = ['STR', 'AGI', 'INT', 'STA', 'WIS', 'LUK'];
+const facts = computed(() => {
+    const d = detail.value ?? {};
+    return [
+        ['Category', [item.value.c, item.value.s].filter((v, n, a) => v && a.indexOf(v) === n).join(' / ')],
+        ['Level', item.value.lv],
+        ['Class', item.value.job],
+        ['Fame', d.fame ? fmt(d.fame) : null],
+        ['Requires', d.rq?.map((v, n) => (v ? `${REQ[n]} ${fmt(v)}` : null)).filter(Boolean)],
+        ['NPC buy', d.buy ? fmt(d.buy) + ' Cegel' : null],
+        ['NPC sell', d.sell ? fmt(d.sell) + ' Cegel' : null],
+    ];
+});
+// Miriel stats first; codex option values only where Miriel has no such stat
+const stats = computed(() => {
+    const st = detail.value?.st ?? {};
+    const opt = Object.entries(detail.value?.opt ?? {}).filter(([k]) => !(k.replace(' %', '') in st));
+    return [...Object.entries(st).map(([k, v]) => [k, signed(v)]), ...opt.map(([k, v]) => [k.replace(' %', ''), signed(v) + (k.endsWith(' %') ? '%' : '')])];
+});
+const use = computed(() => {
+    const u = db.consumables[props.id];
+    return u && [['HP', u.hp && '+' + fmt(u.hp)], ['AP', u.ap && '+' + fmt(u.ap)], ['Cooldown', u.cd && u.cd + ' s']];
+});
+const pet = computed(() => idx.pets.get(props.id));
+// monster variants share name and level; list each once, like the codex does
+const drops = computed(() => {
+    const seen = new Set();
+    return (idx.dropBy[props.id] ?? [])
+        .filter(([m, g]) => {
+            const mon = idx.monsters.get(m);
+            const key = `${mon?.n}|${mon?.lv}|${g}`;
+            return !seen.has(key) && seen.add(key);
+        })
+        .map(([m, g]) => [m, 0, g])
+        .sort((a, b) => (idx.monsters.get(a[0])?.lv ?? 0) - (idx.monsters.get(b[0])?.lv ?? 0));
+});
+const SOURCE = { miriel: 'Miriel', codex: 'Codex', 'miriel+codex': 'Miriel, extra fields from Codex' };
+</script>
+
+<template>
+    <NotFound v-if="!item" what="item" />
+    <article v-else class="detail">
+        <header class="head">
+            <ItemIcon :im="item.im" :size="64" />
+            <div>
+                <h1>{{ item.n }}</h1>
+                <p class="sub">Item #{{ item.i }} · {{ item.s ?? item.c }}</p>
+            </div>
+        </header>
+
+        <p v-if="failed" class="empty" role="alert">Details didn't load. <button type="button" @click="fetchDetail">Try again</button></p>
+        <p v-else-if="detail?.d" class="desc">{{ detail.d }}</p>
+
+        <div class="grid">
+            <section class="card">
+                <h3>Info</h3>
+                <Facts :rows="facts" />
+                <p v-if="detail?.src" class="note">Data: {{ SOURCE[detail.src] ?? detail.src }}</p>
+                <div class="actions">
+                    <RouterLink :to="{ path: '/compare', query: { ids: item.i } }" class="btn">Compare</RouterLink>
+                    <RouterLink v-if="detail?.rk" to="/refining" class="btn">Refine rates</RouterLink>
+                </div>
+            </section>
+            <section v-if="stats.length" class="card">
+                <h3>Stats</h3>
+                <Facts :rows="stats" />
+            </section>
+            <section v-if="use" class="card">
+                <h3>Use effect</h3>
+                <Facts :rows="use" />
+            </section>
+            <section v-if="pet" class="card">
+                <h3>Pet</h3>
+                <Facts :rows="[['Family', pet.fam], ['Kind', pet.kind], ['Level', pet.lv]]" />
+                <div class="refs"><Ref type="pets" :id="pet.i" note="pet details" /></div>
+            </section>
+        </div>
+
+        <Refs title="Contains" type="items" :list="db.chests[item.i] ?? []" />
+        <Refs title="Dropped by" type="monsters" :list="drops" />
+        <Refs title="Sold by" type="npcs" :list="idx.soldBy[item.i] ?? []" />
+        <Refs title="Found in" type="items" :list="idx.inBox[item.i] ?? []" />
+        <Refs title="Made by recipe" type="crafts" :list="idx.craftMakes[item.i] ?? []" />
+        <Refs title="Used in recipe" type="crafts" :list="idx.craftUses[item.i] ?? []" />
+        <Refs title="Manual for" type="crafts" :list="idx.manualFor[item.i] ?? []" />
+        <section v-if="idx.setsOf[item.i]" class="card">
+            <h3>Part of set</h3>
+            <div class="refs"><Ref v-for="s in idx.setsOf[item.i]" :key="s" type="sets" :id="s" /></div>
+        </section>
+    </article>
+</template>

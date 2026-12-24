@@ -1,0 +1,28 @@
+import { createApp } from 'vue';
+import { createRouter, createWebHistory } from 'vue-router';
+import App from './App.vue';
+import { boot, TYPES } from './data.js';
+
+const views = import.meta.glob('./views/*.vue');
+const view = name => views[`./views/${name}.vue`];
+const sections = Object.keys(TYPES);
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: '/', component: view('Home') },
+        ...sections.map(s => ({ path: `/${s}`, component: view(TYPES[s] + 'List') })),
+        // records open as a modal; old /items/260 links land on the list with that modal open
+        ...sections.map(s => ({ path: `/${s}/:id(\\d+)`, redirect: r => ({ path: `/${s}`, query: { m: `${s}-${r.params.id}` } }) })),
+        { path: '/shops', component: view('ShopsList') },
+        { path: '/compare', component: view('CompareTool') },
+        { path: '/refining', component: view('RefineTool') },
+        { path: '/exp', component: view('ExpTool') },
+        { path: '/:rest(.*)*', component: view('NotFound') },
+    ],
+    // opening/closing a modal only changes ?m, so keep the list's scroll position
+    scrollBehavior: (to, from, saved) => saved ?? (to.path !== from.path ? { top: 0 } : false),
+});
+
+boot();
+createApp(App).use(router).mount('#app');
