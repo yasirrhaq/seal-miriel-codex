@@ -165,7 +165,8 @@ const monsters = cx('monsters').map(c => {
         drops = Object.entries(codexDrops[c.loot] ?? {}).map(([k, ids]) => [DROP_GROUP[k] ?? k, ids]);
         if (extra.mon?.[c.i]) drops.push(['Special', extra.mon[c.i]]);
     }
-    if (defeat[c.i]) drops.push(['On defeat', defeat[c.i].map(([id]) => id)]);
+    // codex extras only for codex-only monsters; a Miriel Bale shows Miriel's own list unmixed
+    if (defeat[c.i] && !b) drops.push(['On defeat', defeat[c.i].map(([id]) => id)]);
     return prune({
         i: c.i, n: b?.name ?? c.n, lv: b?.level ?? c.lv, hp: b?.hp ?? c.hp, atk: c.atk, def: c.def, exp: c.exp, eva: c.eva, el: c.el,
         k: kinds[c.i]?.k, img: monImg[c.i], maps: uniq(monMaps[c.i] ?? []), mmaps: b?.maps, drops,
@@ -278,7 +279,8 @@ write('dungeons.json', maps.filter(m => DUNGEON_KINDS.test(m.k ?? '')).map(m => 
         i: m.i, n: m.n, k: m.k, img: m.img,
         family: m.n.replace(/\s*\((?:C|B|A|X Data)\)$|\s+\d+(?:st|nd|rd|th)? floor$|\s+B Map$|\s+\d+$/i, '').trim(),
         mons: fights, boss: named.length ? named : undefined, top: named.length ? undefined : strongest,
-        rewards: extra.dun?.[m.i], missions: uniq(missionsByMap[m.i] ?? []),
+        // codex `extra.dun` reward lists are left out: unsourced and not confirmed for Miriel
+        missions: uniq(missionsByMap[m.i] ?? []),
         entry: (entries[m.i] ?? []).filter(e => e.from !== m.i),
     });
 }));

@@ -62,13 +62,30 @@ const sorted = computed(() => [...rows.value].sort((a, b) => total(b).fame - tot
                     <span v-if="total(l).exp"><b>{{ fmt(total(l).exp) }}</b> EXP</span>
                     <span v-if="!total(l).fame && !total(l).cegel && !total(l).exp" class="note">No fame/Cegel/EXP recorded</span>
                 </div>
-                <div v-if="l.steps?.length" class="evo-row">
-                    <span class="evo-label">Bring to</span>
-                    <div class="refs">
-                        <Ref v-for="(s, n) in l.steps.filter(s => s.npc)" :key="n" type="npcs" :id="s.npc" />
-                        <template v-for="(s, n) in l.steps" :key="'i' + n"><Ref v-for="([id, k], j) in s.items ?? []" :key="j" type="items" :id="id" :q="k" note="reward" /></template>
-                    </div>
-                </div>
+                <ol v-if="l.steps?.length" class="letter-steps">
+                    <li v-for="(s, n) in l.steps" :key="n">
+                        <div class="evo-row">
+                            <span class="evo-label">Hand in</span>
+                            <div class="refs">
+                                <Ref v-for="([id, k], j) in s.need ?? []" :key="j" type="items" :id="id" :q="k" />
+                                <span v-if="!s.need?.length" class="note">nothing recorded</span>
+                            </div>
+                        </div>
+                        <div v-if="s.npc" class="evo-row">
+                            <span class="evo-label">To</span>
+                            <div class="refs"><Ref type="npcs" :id="s.npc" /></div>
+                        </div>
+                        <div v-if="s.items?.length || s.fame || s.cegel || s.exp" class="evo-row">
+                            <span class="evo-label">You get</span>
+                            <div class="refs">
+                                <Ref v-for="([id, k], j) in s.items ?? []" :key="j" type="items" :id="id" :q="k" />
+                                <span v-if="s.fame" class="badge">{{ fmt(s.fame) }} fame</span>
+                                <span v-if="s.cegel" class="badge">{{ fmt(s.cegel) }} Cegel</span>
+                                <span v-if="s.exp" class="badge">{{ fmt(s.exp) }} EXP</span>
+                            </div>
+                        </div>
+                    </li>
+                </ol>
                 <div v-if="droppers(l).length" class="evo-row">
                     <span class="evo-label">Dropped by</span>
                     <div class="refs"><Ref v-for="[m, g] in droppers(l).slice(0, 6)" :key="m" type="monsters" :id="m" :note="g" /><small v-if="droppers(l).length > 6" class="note">+{{ droppers(l).length - 6 }} more</small></div>

@@ -7,7 +7,7 @@ import Refs from '../components/Refs.vue';
 import Ref from '../components/Ref.vue';
 
 // Dungeons, instances and raids grouped by name (Sage's Tower 1-3, Alcanez C/A, ...), each with
-// how you get in, bosses, monsters, the dungeon's own rewards, missions and everything its monsters drop.
+// how you get in, bosses, monsters, missions and what its monsters drop (Miriel vs codex lists kept apart).
 const route = useRoute();
 const list = ref(null);
 const failed = ref(false);
@@ -39,11 +39,16 @@ const levels = d => (d.mons ?? []).map(id => idx.monsters.get(id)?.lv).filter(Bo
 const range = floors => { const l = floors.flatMap(levels); return l.length ? (Math.min(...l) === Math.max(...l) ? `Lv ${Math.min(...l)}` : `Lv ${Math.min(...l)}–${Math.max(...l)}`) : ''; };
 // every item the dungeon's monsters drop, rarest tier first, each item once
 const TIER_RANK = { 'Very rare': 0, Rare: 1, Uncommon: 2, Common: 3 };
-const loot = d => {
+// loot is split by source: Miriel Bale drop lists vs codex lists for monsters Miriel doesn't have
+const loot = (d, miriel) => {
     const best = new Map();
-    for (const id of d.mons ?? []) for (const [group, ids] of idx.monsters.get(id)?.drops ?? []) for (const it of ids) {
+    for (const id of d.mons ?? []) {
+        const mon = idx.monsters.get(id);
+        if (!mon || (mon.src !== 'codex') !== miriel) continue;
+        for (const [group, ids] of mon.drops ?? []) for (const it of ids) {
         const r = TIER_RANK[group] ?? 4;
         if (!best.has(it) || r < best.get(it)[1]) best.set(it, [group, r]);
+        }
     }
     return [...best].sort((a, b) => a[1][1] - b[1][1]).map(([it, [group]]) => [it, 0, group]);
 };
@@ -52,7 +57,7 @@ const others = d => (d.mons ?? []).filter(id => !(d.boss ?? d.top ?? []).include
 
 <template>
     <header class="page-head"><h1>Dungeons &amp; raids</h1></header>
-    <p class="lead">Instance dungeons, raids and field dungeons: how you get in, the bosses, every monster, the dungeon's own rewards, its missions and everything its monsters drop.</p>
+    <p class="lead">Instance dungeons, raids and field dungeons: how you get in, the bosses, every monster, its missions and what its monsters drop, with the source of each list shown.</p>
     <p v-if="failed" class="empty" role="alert">Dungeon data didn't load. <button type="button" @click="fetchList">Try again</button></p>
     <p v-else-if="!list" class="empty" role="status">Loading…</p>
     <template v-else>
@@ -87,15 +92,16 @@ const others = d => (d.mons ?? []).filter(id => !(d.boss ?? d.top ?? []).include
                         <div class="refs"><Ref v-for="id in d.boss ?? d.top" :key="id" type="monsters" :id="id" :note="`Lv ${idx.monsters.get(id)?.lv} · ${fmt(idx.monsters.get(id)?.hp)} HP`" /></div>
                     </div>
                     <div v-if="d.missions?.length" class="evo-row">
-                        <span class="evo-label">Missions</span>
+                        <span class="evo-label">Missions <small>codex</small></span>
                         <div class="refs"><Ref v-for="id in d.missions" :key="id" type="quests" :id="id" /></div>
                     </div>
-                    <Refs title="Dungeon rewards" type="items" :list="d.rewards ?? []" />
                     <Refs title="Monsters" type="monsters" :list="others(d)" />
-                    <Refs title="Possible loot from its monsters" type="items" :list="loot(d)" />
+                    <Refs title="Loot · Miriel Bale drop lists" type="items" :list="loot(d, true)" />
+                    <Refs title="Loot · codex lists (other server, not confirmed for Miriel)" type="items" :list="loot(d, false)" />
+                    <p v-if="!loot(d, true).length && !loot(d, false).length" class="note">No drop list recorded for these monsters.</p>
                 </article>
             </template>
         </section>
-        <p class="note">Bosses are monsters the data names “[Boss]”; where none are named, the three with the most HP are shown. Traps and effects are left out. Quest requirements to enter aren't in the data; entry gates and their level limits are.</p>
+        <p class="note">Bosses are monsters the data names “[Boss]”; where none are named, the three with the most HP are shown. Traps and effects are left out. Most dungeon monsters aren't in the Miriel archive, so their stats and drops come from the codex, which covers a different server: treat those as unconfirmed for Miriel. Dungeon clear rewards and quest requirements to enter aren't recorded for Miriel, so they aren't shown.</p>
     </template>
 </template>

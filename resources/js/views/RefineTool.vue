@@ -22,6 +22,8 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
     <p v-if="failed" class="empty" role="alert">Refine data didn't load. <button type="button" @click="fetchData">Try again</button></p>
     <p v-else-if="!data" class="empty" role="status">Loading…</p>
     <template v-else>
+        <details class="card acc-d" open>
+        <summary><span class="line-head">Success rates <small>per refine level, with rune stones</small></span></summary>
         <div class="tabs" role="tablist">
             <button v-for="(label, k) in data.kinds" :key="k" type="button" role="tab" :aria-selected="kind === k" :class="{ on: kind === k }" @click="kind = k">{{ label }}</button>
         </div>
@@ -46,10 +48,10 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
             </table>
         </div>
         <p class="note">Rates are from the client files (codex); Miriel's server may differ. “With a rune stone” adds the rune's bonus to the base rate; the game only takes rune stones from +3 upward.</p>
+        </details>
 
-        <div class="grid refine-extra">
-            <section v-if="data.runes?.length" class="card">
-                <h3>Rune stones</h3>
+            <details v-if="data.runes?.length" class="card acc-d">
+                <summary><span class="line-head">Rune stones <small>{{ data.runes.length }} · extra % for a gem</small></span></summary>
                 <ul class="plain">
                     <li v-for="r in data.runes" :key="r.i" class="evo-row">
                         <Ref type="items" :id="r.i" />
@@ -59,20 +61,19 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
                     </li>
                 </ul>
                 <p v-if="data.rules?.runeFrom" class="note">{{ data.rules.runeFrom }} {{ data.rules.runeFee }}</p>
-            </section>
-            <section v-if="data.helpers?.length" class="card">
-                <h3>Protection items</h3>
+            </details>
+            <details v-if="data.helpers?.length" class="card acc-d">
+                <summary><span class="line-head">Protection items <small>{{ data.helpers.length }} · what a failed refine keeps</small></span></summary>
                 <ul class="plain">
                     <li v-for="h in data.helpers" :key="h.i" class="helper">
                         <Ref type="items" :id="h.i" />
                         <p class="note">{{ h.text }}</p>
                     </li>
                 </ul>
-            </section>
-        </div>
+            </details>
 
-        <section v-if="data.manuals" class="card">
-            <h3>Refinement manuals</h3>
+        <details v-if="data.manuals" class="card acc-d">
+            <summary><span class="line-head">Refinement manuals <small>G, Ac, A and C items</small></span></summary>
             <div class="manual-grid">
                 <div v-for="(list, k) in data.manuals" :key="k">
                     <h4>{{ MANUAL[k] ?? k }}</h4>
@@ -85,13 +86,13 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
                 </div>
             </div>
             <p class="note">Level and % as listed in the client's manual table.</p>
-        </section>
+        </details>
 
-        <section v-if="data.rules" class="card">
-            <h3>Rules from the refine window</h3>
+        <details v-if="data.rules" class="card acc-d">
+            <summary><span class="line-head">Rules from the refine window</span></summary>
             <ul class="rules">
                 <li v-for="(text, k) in data.rules" :key="k">{{ text }}</li>
             </ul>
-        </section>
+        </details>
     </template>
 </template>

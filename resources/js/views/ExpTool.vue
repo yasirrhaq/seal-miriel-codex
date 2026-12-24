@@ -45,17 +45,24 @@ function pick(m) {
     q.value = '';
 }
 
-// where to level: real field monsters near your level, best EXP for the HP you have to chew through
+// where to level: real field monsters inside a level window you pick, ranked by the sort you pick.
+// EXP per HP is the default: it favours monsters you kill fast for their EXP, not just big EXP numbers.
 const NOT_A_FIGHT = new Set(['trap', 'effect', 'circle', 'fire', 'box', 'gather']);
+const below = ref(5);
+const above = ref(10);
+const sortBy = ref('rate');
+const mirielOnly = ref(false);
+const SORTS = { rate: ['EXP per HP', m => m.exp / m.hp], exp: ['EXP per kill', m => m.exp] };
 const picks = computed(() => {
     const lv = clamp(from.value);
+    const score = SORTS[sortBy.value][1];
     return db.monsters
-        .filter(m => m.exp > 0 && m.hp > 0 && m.lv >= lv - 3 && m.lv <= lv + 5 && !NOT_A_FIGHT.has(m.k) && !/^\[Boss\]|^\[Stealth\]/i.test(m.n) && (m.mmaps?.length || m.maps?.length))
-        .map(m => ({ m, rate: m.exp / m.hp }))
-        .sort((a, b) => b.rate - a.rate || b.m.exp - a.m.exp)
+        .filter(m => m.exp > 0 && m.hp > 0 && m.lv >= lv - below.value && m.lv <= lv + above.value && !NOT_A_FIGHT.has(m.k)
+            && !/^\[Boss\]|^\[Stealth\]/i.test(m.n) && (m.mmaps?.length || m.maps?.length) && (!mirielOnly.value || m.src !== 'codex'))
+        .sort((a, b) => score(b) - score(a) || b.exp - a.exp)
         // one entry per name + level (variants repeat)
-        .filter((x, n, all) => all.findIndex(y => y.m.n === x.m.n && y.m.lv === x.m.lv) === n)
-        .slice(0, 8);
+        .filter((m, n, all) => all.findIndex(o => o.n === m.n && o.lv === m.lv) === n)
+        .slice(0, 15);
 });
 const where = m => (m.mmaps?.length ? m.mmaps : (m.maps ?? []).map(id => idx.maps.get(id)?.n).filter(Boolean)).slice(0, 2).join(' · ');
 </script>
@@ -89,17 +96,29 @@ const where = m => (m.mmaps?.length ? m.mmaps : (m.maps ?? []).map(id => idx.map
         </div>
 
         <section class="card recs">
-            <h3>Where to level at Lv {{ clamp(from) }} <small>monsters Lv {{ Math.max(1, clamp(from) - 3) }}–{{ clamp(from) + 5 }}, most EXP per HP first</small></h3>
-            <p v-if="!picks.length" class="note">No field monsters with recorded EXP near this level.</p>
+            <h3>Where to level</h3>
+            <div class="filters rec-filters">
+                <label><span>Lower than me by up to</span>
+                    <select v-model.number="below"><option v-for="v in [0, 5, 10, 30, 50]" :key="v" :value="v">{{ v }} levels</option></select></label>
+                <label><span>Higher than me by up to</span>
+                    <select v-model.number="above"><option v-for="v in [0, 5, 10, 30, 50]" :key="v" :value="v">{{ v }} levels</option></select></label>
+                <label><span>Rank by</span>
+                    <select v-model="sortBy"><option v-for="(o, k) in SORTS" :key="k" :value="k">{{ o[0] }}</option></select></label>
+                <label class="check"><input v-model="mirielOnly" type="checkbox"> Miriel Bale only</label>
+            </div>
+            <p class="note">Monsters Lv {{ Math.max(1, clamp(from) - below) }}–{{ clamp(from) + above }}. “EXP per HP” finds what levels you fastest for your damage; “EXP per kill” finds the biggest single rewards. Much higher monsters are harder to hit and kill, so widen the window step by step.</p>
+            <p v-if="!picks.length" class="note">No field monsters with recorded EXP in this window.</p>
             <div v-else class="table-wrap">
                 <table class="list">
-                    <thead><tr><th scope="col">Monster</th><th scope="col" class="num">Lv</th><th scope="col" class="num">EXP</th><th scope="col" class="num">HP</th><th scope="col" class="num">Kills to next lv</th><th scope="col">Where</th></tr></thead>
+                    <thead><tr><th scope="col">Monster</th><th scope="col" class="num">Lv</th><th scope="col" class="num">vs you</th><th scope="col" class="num">EXP</th><th scope="col" class="num">HP</th><th scope="col" class="num">EXP / 1k HP</th><th scope="col" class="num">Kills to next lv</th><th scope="col">Where</th></tr></thead>
                     <tbody>
-                        <tr v-for="{ m } in picks" :key="m.i">
+                        <tr v-for="m in picks" :key="m.i">
                             <td><RouterLink :to="modalTo(route, 'monsters', m.i)" class="name"><Thumb type="monsters" :row="m" :size="28" /> {{ m.n }}</RouterLink></td>
                             <td class="num">{{ m.lv }}</td>
+                            <td class="num" :class="m.lv > clamp(from) ? 'up' : m.lv < clamp(from) ? 'down' : ''">{{ m.lv === clamp(from) ? '=' : (m.lv > clamp(from) ? '+' : '') + (m.lv - clamp(from)) }}</td>
                             <td class="num">{{ fmt(m.exp) }}</td>
                             <td class="num">{{ fmt(m.hp) }}</td>
+                            <td class="num">{{ fmt(Math.round((m.exp / m.hp) * 1000)) }}</td>
                             <td class="num">{{ fmt(Math.ceil(nextLevel / m.exp)) }}</td>
                             <td class="note">{{ where(m) }}</td>
                         </tr>

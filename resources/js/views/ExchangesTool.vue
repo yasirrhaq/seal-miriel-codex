@@ -66,18 +66,22 @@ const where = npc => (idx.npcMaps[npc] ?? []).map(m => idx.maps.get(m)?.n).filte
                     </div>
                 </div>
                 <div v-for="(e, n) in g.list.slice(0, 8)" :key="n" class="trade">
+                    <small v-if="e.t" class="trade-title">{{ e.t }}</small>
                     <div class="trade-io">
-                        <div class="refs"><Ref v-for="([id, k], j) in e.need" :key="j" type="items" :id="id" :q="k" /></div>
-                        <span class="arrow" aria-label="gives">→</span>
-                        <div class="refs">
-                            <Ref v-for="([id, k], j) in e.give ?? []" :key="j" type="items" :id="id" :q="k" />
-                            <span v-if="e.random" class="badge soft">random reward<template v-if="e.times > 1"> · {{ e.times }} outcomes</template></span>
-                            <span v-if="e.cegel > 0" class="badge">{{ fmt(e.cegel) }} Cegel</span>
-                            <span v-if="e.exp" class="badge">{{ fmt(e.exp) }} EXP</span>
-                            <span v-if="e.fame" class="badge">{{ fmt(e.fame) }} fame</span>
+                        <div class="trade-col">
+                            <span class="col-label">You give</span>
+                            <Ref v-for="([id, k], j) in e.need" :key="j" type="items" :id="id" :q="k" :title="idx.items.get(id)?.n" />
+                        </div>
+                        <span class="arrow" aria-hidden="true">→</span>
+                        <div class="trade-col">
+                            <span class="col-label">You get</span>
+                            <Ref v-for="([id, k], j) in e.give ?? []" :key="j" type="items" :id="id" :q="k" :title="idx.items.get(id)?.n" />
+                            <span v-if="e.random" class="trade-chip">🎲 Random reward<template v-if="e.times > 1"> · {{ e.times }} outcomes</template></span>
+                            <span v-if="e.cegel > 0" class="trade-chip"><b>{{ fmt(e.cegel) }}</b> Cegel</span>
+                            <span v-if="e.exp" class="trade-chip"><b>{{ fmt(e.exp) }}</b> EXP</span>
+                            <span v-if="e.fame" class="trade-chip"><b>{{ fmt(e.fame) }}</b> fame</span>
                         </div>
                     </div>
-                    <small v-if="e.t" class="note">{{ e.t }}</small>
                 </div>
                 <small v-if="g.list.length > 8" class="note">+{{ g.list.length - 8 }} more trades — search to narrow down</small>
             </div>
