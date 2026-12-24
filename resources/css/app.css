@@ -525,3 +525,31 @@ td.down { color: var(--soft); }
     .jt-col::after { display: none; }
 }
 
+
+/* exchanges: what a trade gives, at a glance */
+.trade-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .6rem; }
+.gives { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.give-tag { font-size: .68rem; font-weight: 700; padding: .08rem .45rem; border-radius: 999px; background: var(--surface-2); color: var(--soft); }
+.give-tag[data-k="exp"] { background: rgb(106 161 255 / .16); color: var(--t-rare); }
+.give-tag[data-k="fame"] { background: rgb(195 135 242 / .16); color: var(--t-vrare); }
+.give-tag[data-k="cegel"] { background: var(--accent-soft); color: var(--accent); }
+.give-tag[data-k="items"] { background: rgb(95 207 126 / .14); color: var(--t-uncommon); }
+.trade-chip.cost b { color: #ef8b6f; }
+.rank { display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 800; font-size: .8rem; }
+
+/* ---------- filter bars: one control height everywhere, search on its own row ---------- */
+.filters { --ctl: 38px; row-gap: .7rem; }
+.filters input, .filters select, .filters button, .filters .tabs button { box-sizing: border-box; height: var(--ctl); padding-top: 0; padding-bottom: 0; line-height: 1; }
+.filters input[type="search"] { flex: 1 1 100%; }
+.filters select { padding-right: 1.8rem; }
+.filters .check { height: var(--ctl); align-self: flex-end; }
+.filters .tabs { align-self: flex-end; }
+.filters > button { align-self: flex-end; }
+.card .filters input[type="search"] { flex-basis: 100%; }
+/* controls keep one text size; labels above them stay small */
+.filters input, .filters select, .filters button, .filters .tabs button, .filters .check { font-size: .9rem; }
+.filters label > span { font-size: .75rem; }
+.lead + .filters, .lead + p + .filters, .page-head + .lead { margin-top: 0; }
+.lead { margin-bottom: 1rem; }
+.filters .num { width: 6.5rem; }
+.picker > input[type="search"] { box-sizing: border-box; height: 38px; width: 100%; font-size: .9rem; }
