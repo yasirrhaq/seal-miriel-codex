@@ -70,7 +70,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .side { position: fixed; inset: 0 auto 0 0; width: var(--side); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; z-index: 20; }
 .side-top { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1rem .6rem 1.2rem; }
 .brand { color: var(--ink); font-weight: 700; font-size: 1.15rem; line-height: 1.15; }
-.brand small { display: block; color: var(--accent); font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.brand small { display: block; color: var(--accent); font-size: .72rem; font-weight: 600; letter-spacing: .06em; }
 .brand:hover { text-decoration: none; }
 .theme { padding: .3rem .6rem; }
 .side nav { padding: 0 .7rem 1.5rem; }
@@ -295,3 +295,33 @@ section[data-tier="Common"], section[data-tier="Uncommon"], section[data-tier="R
 .evo-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .evo-label { min-width: 6.5rem; color: var(--soft); font-size: .85rem; }
 .evo-label small { color: var(--soft); }
+
+/* ---------- sets ---------- */
+.set-group { margin-bottom: 1.6rem; }
+.group-head { display: flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 600; margin: 0 0 .7rem; }
+.group-head small { color: var(--soft); font-weight: 500; }
+.pill { font-size: .72rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.set-card { gap: .55rem; }
+.slot-row { display: flex; flex-wrap: wrap; gap: .35rem; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; padding: .35rem .2rem; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid transparent; color: var(--soft); }
+.slot:hover { border-color: var(--accent); text-decoration: none; }
+.slot small { font-size: .66rem; font-weight: 600; }
+.bonus { margin: 0; font-size: .88rem; }
+.bonus b { color: var(--accent); font-weight: 600; }
+.tabs small { color: var(--soft); font-weight: 500; }
+
+/* ---------- skills ---------- */
+.line-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 1rem; align-items: start; margin-top: 1rem; }
+.skill-line { display: flex; flex-direction: column; gap: .8rem; }
+.line-head { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+.line-head small { color: var(--soft); font-size: .8rem; font-weight: 500; }
+.tier-block { display: flex; flex-direction: column; gap: .6rem; padding-top: .7rem; border-top: 1px solid var(--line); }
+.tier-label { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
+.job-block h3 { margin: 0 0 .45rem; }
+.skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
+.skill-tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55rem; align-items: center; padding: .4rem .55rem; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid transparent; color: var(--ink); font-size: .86rem; font-weight: 500; line-height: 1.25; }
+.skill-tile:hover { border-color: var(--accent); text-decoration: none; }
+.skill-tile .thumb, .skill-tile .icon { grid-row: span 2; }
+.skill-tile small { color: var(--soft); font-size: .72rem; }
+
+.site-foot { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .8rem; }

@@ -1,21 +1,95 @@
 <script setup>
-import { db, options, byName, byNum } from '../data.js';
-import DataList from '../components/DataList.vue';
+import { ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { db, fmt, matches, modalTo } from '../data.js';
+import Thumb from '../components/Thumb.vue';
 
-const rows = db.skills;
-const filters = [
-    { key: 'j', label: 'Class', options: options(rows, r => r.j) },
-    { key: 'type', label: 'Type', options: options(rows, r => r.type) },
-];
-const columns = [
-    { label: 'Class', get: r => r.j ?? '' },
-    { label: 'Type', get: r => r.type ?? '' },
-    { label: 'Req. lv', get: r => r.req ?? '', num: true },
-    { label: 'Max lv', get: r => r.max ?? '', num: true },
-];
-const sorts = [['ID', (a, b) => a.i - b.i], ['Name', byName], ['Req. level', byNum('req')]];
+// Basic skills first, then one card per class line: 1st job, its 2nd jobs, their 3rd jobs.
+const route = useRoute();
+const JOBS = { 1: 'Warrior', 2: 'Knight', 3: 'Jester', 4: 'Mage', 5: 'Priest', 6: 'Craftsman', 9: 'Hunter', 31: 'Cook', 11: 'Berserker', 12: 'Renegade', 13: 'Assassin', 14: 'Ice Wizard', 15: 'Templar', 16: 'Demolitionist', 19: 'Archer', 21: 'Swordmaster', 22: 'Defender', 23: 'Gambler', 24: 'Fire Wizard', 25: 'Apostle', 26: 'Artisan', 29: 'Gunner', 131: 'Chef', 231: 'Food Fighter', 1011: 'Hellbringer', 1012: 'Gladiator', 1013: 'Shadow Dancer', 1014: 'Frostlord', 1015: 'Crusader', 1016: 'Devastator', 1019: 'Windrunner', 1021: 'Bloodreaver', 1022: 'Paladin', 1023: 'High Roller', 1024: 'Pyromancer', 1025: 'Lightbringer', 1026: 'Warforger', 1029: 'Sharpshooter', 1131: 'Feastmaster', 1231: 'Grill Slayer' };
+// class ids: 2nd job = 1st + 10/20 (Cook: +100/+200), 3rd job = 2nd + 1000
+const firstOf = id => (id >= 1000 ? firstOf(id - 1000) : id >= 100 ? id % 100 : id >= 10 ? id % 10 : id);
+const tierOf = id => (id >= 1000 ? 3 : id >= 10 ? 2 : 1);
+const idOf = Object.fromEntries(Object.entries(JOBS).map(([id, n]) => [n, +id]));
+const BASIC = { Common: 'Common', 'Element / passive': 'Element & passive' };
+
+const q = ref('');
+const term = computed(() => q.value.trim());
+const skills = computed(() => db.skills.filter(s => !term.value || matches(s, term.value) || matches({ n: s.j ?? '', i: '' }, term.value)));
+const byClass = computed(() => {
+    const m = new Map();
+    for (const s of skills.value) {
+        if (!m.has(s.j)) m.set(s.j, []);
+        m.get(s.j).push(s);
+    }
+    for (const list of m.values()) list.sort((a, b) => (a.req ?? 0) - (b.req ?? 0) || a.i - b.i);
+    return m;
+});
+const basic = computed(() => Object.entries(BASIC).map(([j, label]) => ({ label, list: byClass.value.get(j) ?? [] })).filter(g => g.list.length));
+const lines = computed(() => Object.entries(JOBS).filter(([id]) => tierOf(+id) === 1).map(([id, name]) => {
+    const jobs = [1, 2, 3].map(t => Object.entries(JOBS)
+        .filter(([j]) => tierOf(+j) === t && firstOf(+j) === +id)
+        .map(([, n]) => ({ name: n, list: byClass.value.get(n) ?? [] }))
+        .filter(x => x.list.length));
+    return { name, jobs, total: jobs.flat().reduce((a, x) => a + x.list.length, 0) };
+}).filter(l => l.total));
+// classes the id table doesn't place (e.g. Beggar)
+const other = computed(() => [...byClass.value].filter(([j]) => !BASIC[j] && !(j in idOf)).map(([name, list]) => ({ name, list })));
+const TIER = ['1st job', '2nd job', '3rd job'];
 </script>
 
 <template>
-    <DataList title="Skills" type="skills" :rows="rows" :filters="filters" :columns="columns" :sorts="sorts" />
+    <header class="page-head">
+        <h1>Skills</h1>
+        <span class="count">{{ fmt(skills.length) }} of {{ fmt(db.skills.length) }}</span>
+    </header>
+    <form class="filters" role="search" @submit.prevent>
+        <input v-model="q" type="search" placeholder="Search a skill or a class" aria-label="Search skills">
+    </form>
+    <p v-if="!skills.length" class="empty">No skill matches “{{ q }}”.</p>
+
+    <section v-if="basic.length" class="card skill-line">
+        <h2 class="line-head">Basic skills <small>everyone</small></h2>
+        <div v-for="g in basic" :key="g.label" class="job-block">
+            <h3>{{ g.label }} <small>{{ g.list.length }}</small></h3>
+            <div class="skill-grid">
+                <RouterLink v-for="s in g.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
+                    <Thumb type="skills" :row="s" :size="36" />
+                    <span>{{ s.n }}</span>
+                    <small v-if="s.req">Lv {{ s.req }}</small>
+                </RouterLink>
+            </div>
+        </div>
+    </section>
+
+    <div class="line-grid">
+        <section v-for="l in lines" :key="l.name" class="card skill-line">
+            <h2 class="line-head">{{ l.name }} <small>{{ l.total }} skills</small></h2>
+            <template v-for="(jobs, t) in l.jobs" :key="t">
+                <div v-if="jobs.length" class="tier-block">
+                    <div class="tier-label">{{ TIER[t] }}</div>
+                    <div v-for="j in jobs" :key="j.name" class="job-block">
+                        <h3>{{ j.name }} <small>{{ j.list.length }}</small></h3>
+                        <div class="skill-grid">
+                            <RouterLink v-for="s in j.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
+                                <Thumb type="skills" :row="s" :size="36" />
+                                <span>{{ s.n }}</span>
+                                <small v-if="s.req">Lv {{ s.req }}</small>
+                            </RouterLink>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </section>
+        <section v-for="o in other" :key="o.name" class="card skill-line">
+            <h2 class="line-head">{{ o.name }} <small>{{ o.list.length }} skills</small></h2>
+            <div class="skill-grid">
+                <RouterLink v-for="s in o.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
+                    <Thumb type="skills" :row="s" :size="36" />
+                    <span>{{ s.n }}</span>
+                    <small v-if="s.req">Lv {{ s.req }}</small>
+                </RouterLink>
+            </div>
+        </section>
+    </div>
 </template>

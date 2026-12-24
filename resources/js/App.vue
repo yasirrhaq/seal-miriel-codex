@@ -37,6 +37,7 @@ watch(theme, t => {
     try { localStorage.setItem('theme', t); } catch {}
 });
 
+const year = new Date().getFullYear();
 const menu = ref(false);
 const route = useRoute();
 watch(() => route.path, () => (menu.value = false));
@@ -47,7 +48,7 @@ watch(() => route.path, () => (menu.value = false));
     <div class="shell" :class="{ 'menu-open': menu }">
         <aside class="side">
             <div class="side-top">
-                <RouterLink to="/" class="brand">Seal Miriel<small>Codex</small></RouterLink>
+                <RouterLink to="/" class="brand">Seal Miriel Codex<small>by Bugon</small></RouterLink>
                 <button type="button" class="ghost theme" :aria-label="theme === 'dark' ? 'Use light theme' : 'Use dark theme'" @click="theme = theme === 'dark' ? 'light' : 'dark'">
                     {{ theme === 'dark' ? '☀' : '☾' }}
                 </button>
@@ -82,6 +83,7 @@ watch(() => route.path, () => (menu.value = false));
                 </RouterView>
                 <ModalHost />
             </template>
+            <footer class="site-foot">© {{ year }} Bugon · Seal Miriel Codex. Fan-made reference, not an official Seal Miriel site.</footer>
         </main>
     </div>
 </template>
