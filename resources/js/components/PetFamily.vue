@@ -1,11 +1,12 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
-import { idx } from '../data.js';
+import { useRoute, useRouter } from 'vue-router';
+import { idx, modalTo } from '../data.js';
 import Thumb from './Thumb.vue';
 import Ref from './Ref.vue';
 
 // One family as stage columns with curved links. Evolution is a many-to-many graph, so instead of a
-// nested tree every pet appears once; clicking a pet highlights its parents and children.
+// nested tree every pet appears once; hovering a pet highlights its parents and children, clicking opens it.
 const props = defineProps({ pets: Array, systems: Array, hit: Function });
 
 const ids = computed(() => new Set(props.pets.map(p => p.i)));
@@ -37,8 +38,15 @@ const columns = computed(() => {
 });
 const loose = computed(() => props.pets.filter(p => !linked.value.has(p.i)).map(p => p.i));
 
+const route = useRoute();
+const router = useRouter();
 const selected = ref(null);
 const hover = ref(null);
+function openPet(id) {
+    selected.value = id;
+    router.push(modalTo(route, 'pets', id));
+}
+watch(() => route.query.m, m => !m && (selected.value = null)); // modal closed: stop highlighting
 const active = computed(() => hover.value ?? selected.value);
 const related = computed(() => {
     const a = active.value;
@@ -47,10 +55,6 @@ const related = computed(() => {
     for (const e of edges.value) if (e.from === a) s.add(e.to); else if (e.to === a) s.add(e.from);
     return s;
 });
-const from = computed(() => edges.value.filter(e => e.to === selected.value));
-const into = computed(() => edges.value.filter(e => e.from === selected.value));
-const SYS = { growth: 'Growth', stage: 'Stage', master: 'Master', smelt: 'Smelt' };
-const label = e => SYS[e.sys] + (e.p !== undefined ? ` ${e.p}%` : '');
 
 // link geometry from the rendered node positions
 const box = ref(null);
@@ -93,21 +97,12 @@ watch(edges, () => nextTick(measure));
                 <div class="layer-head">Stage {{ n + 1 }}</div>
                 <button v-for="id in col" :key="id" :ref="el => setNode(id, el)" type="button" class="pnode"
                     :class="{ sel: selected === id, dim: related && !related.has(id), hit: hit(id) }"
-                    :aria-pressed="selected === id" @click="selected = selected === id ? null : id" @mouseenter="hover = id" @mouseleave="hover = null">
+                    :aria-label="`Open ${idx.pets.get(id)?.n ?? 'pet'}`" @click="openPet(id)" @focus="hover = id" @blur="hover = null" @mouseenter="hover = id" @mouseleave="hover = null">
                     <Thumb type="pets" :row="idx.pets.get(id)" :size="26" />
                     <span>{{ idx.pets.get(id)?.n ?? '#' + id }}</span>
                 </button>
             </div>
         </div>
-        <aside v-if="selected !== null" class="pet-panel card">
-            <div class="refs"><Ref type="pets" :id="selected" note="open details" /></div>
-            <h3>Evolves from <small>{{ from.length }}</small></h3>
-            <div v-if="from.length" class="refs"><Ref v-for="e in from" :key="e.from" type="pets" :id="e.from" :note="label(e)" /></div>
-            <p v-else class="note">Starting pet.</p>
-            <h3>Evolves into <small>{{ into.length }}</small></h3>
-            <div v-if="into.length" class="refs"><Ref v-for="e in into" :key="e.to" type="pets" :id="e.to" :note="label(e)" /></div>
-            <p v-else class="note">Final form.</p>
-        </aside>
         <div v-if="loose.length" class="loose">
             <h3>No recorded evolution <small>{{ loose.length }}</small></h3>
             <div class="refs"><Ref v-for="id in loose" :key="id" type="pets" :id="id" /></div>

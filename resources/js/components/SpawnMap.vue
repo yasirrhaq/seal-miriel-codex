@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
-import { idx, load, modalTo } from '../data.js';
+import { idx, load, modalTo, fmt } from '../data.js';
 import Thumb from './Thumb.vue';
+import ItemIcon from './ItemIcon.vue';
 
 // Minimap with every recorded spawn point; points are pixels on the 512 x 512 image.
 const props = defineProps({ map: Object });
@@ -31,6 +32,50 @@ const mons = computed(() => Object.entries(data.value?.mons ?? {})
     .sort((a, b) => (a.row?.lv ?? 0) - (b.row?.lv ?? 0) || a.id - b.id)
     .map((m, n) => ({ ...m, color: `hsl(${HUES[n % HUES.length]} 75% 60%)` })));
 const toggle = id => (focus.value = focus.value === id ? null : id);
+
+// Clicking the map opens a small card for everything drawn near that spot (dots overlap a lot),
+// so you stay on the map; "Details" opens the full record and Back returns here.
+const svg = ref(null);
+const pop = ref(null); // { x, y, hits: [{ kind, id, row, color }] } in 512-space
+const RADIUS = 10;
+function pick(e) {
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.value.getScreenCTM().inverse());
+    const near = new Map();
+    const consider = (kind, id, x, y, color) => {
+        const d = Math.hypot(x - pt.x, y - pt.y);
+        const key = kind + id;
+        if (d <= RADIUS && (!near.has(key) || near.get(key).d > d)) near.set(key, { kind, id, d, color });
+    };
+    for (const m of mons.value) if (focus.value === null || focus.value === m.id) for (const [x, y] of m.pts) consider('monsters', m.id, x, y, m.color);
+    if (showNpcs.value) for (const [id, pts] of data.value.npcs ?? []) for (const [x, y] of pts) consider('npcs', id, x, y, '#fff');
+    const hits = [...near.values()].sort((a, b) => a.d - b.d).slice(0, 6)
+        .map(h => ({ ...h, row: idx[h.kind].get(h.id) }));
+    pop.value = hits.length ? { x: pt.x, y: pt.y, hits } : null;
+}
+const popStyle = computed(() => {
+    if (!pop.value) return null;
+    const { x, y } = pop.value;
+    // open toward the roomier side so the card stays inside the map
+    return {
+        left: x > 256 ? 'auto' : `calc(${(x / 512) * 100}% + 12px)`,
+        right: x > 256 ? `calc(${100 - (x / 512) * 100}% + 12px)` : 'auto',
+        top: y > 300 ? 'auto' : `${(y / 512) * 100}%`,
+        bottom: y > 300 ? `${100 - (y / 512) * 100}%` : 'auto',
+    };
+});
+const drops = row => (row?.drops ?? []).flatMap(([, ids]) => ids).slice(0, 6);
+watch(() => props.map.i, () => (pop.value = null));
+watch([focus, showNpcs], () => (pop.value = null));
+// Esc closes the card first instead of the whole modal
+function onKey(e) {
+    if (e.key === 'Escape' && pop.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        pop.value = null;
+    }
+}
+window.addEventListener('keydown', onKey, true);
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 </script>
 
 <template>
@@ -40,7 +85,7 @@ const toggle = id => (focus.value = focus.value === id ? null : id);
         <div v-else class="spawn">
             <div class="spawn-map">
                 <img :src="'/data/' + map.img" :alt="`Map of ${map.n}`">
-                <svg v-if="data" viewBox="0 0 512 512" aria-hidden="true">
+                <svg v-if="data" ref="svg" viewBox="0 0 512 512" aria-hidden="true" @click="pick">
                     <g v-for="m in mons" :key="m.id" :class="{ dim: focus !== null && focus !== m.id }" :fill="m.color">
                         <circle v-for="([x, y], n) in m.pts" :key="n" :cx="x" :cy="y" :r="focus === m.id ? 6 : 4.5"><title>{{ m.row?.n ?? '#' + m.id }}</title></circle>
                     </g>
@@ -52,7 +97,37 @@ const toggle = id => (focus.value = focus.value === id ? null : id);
                     <g class="places">
                         <text v-for="[name, x, y] in data.places ?? []" :key="name + x" :x="x" :y="y" :text-anchor="x > 400 ? 'end' : x < 110 ? 'start' : 'middle'">{{ name }}</text>
                     </g>
+                    <circle v-if="pop" class="pick-ring" :cx="pop.x" :cy="pop.y" :r="RADIUS" />
                 </svg>
+                <div v-if="pop" class="map-pop" :style="popStyle" role="dialog" aria-label="Spots here">
+                    <div class="map-pop-head">
+                        <b>{{ pop.hits.length === 1 ? 'Here' : `${pop.hits.length} here` }}</b>
+                        <button type="button" class="ghost tiny" aria-label="Close" @click="pop = null">✕</button>
+                    </div>
+                    <div v-for="h in pop.hits" :key="h.kind + h.id" class="pop-item">
+                        <div class="pop-title">
+                            <Thumb :type="h.kind" :row="h.row" :size="36" />
+                            <div>
+                                <b>{{ h.row?.n ?? '#' + h.id }}</b>
+                                <small v-if="h.kind === 'monsters'">Lv {{ h.row?.lv ?? '?' }}<template v-if="h.row?.el"> · {{ h.row.el }}</template></small>
+                                <small v-else>NPC<template v-if="h.row?.shop?.length"> · shop, {{ h.row.shop.length }} items</template></small>
+                            </div>
+                        </div>
+                        <template v-if="h.kind === 'monsters' && h.row">
+                            <p class="pop-stats">HP {{ fmt(h.row.hp) }} · ATK {{ fmt(h.row.atk) }} · DEF {{ fmt(h.row.def) }} · EXP {{ fmt(h.row.exp) }}</p>
+                            <div v-if="drops(h.row).length" class="pop-icons">
+                                <ItemIcon v-for="id in drops(h.row)" :key="id" :im="idx.items.get(id)?.im" :size="24" :title="idx.items.get(id)?.n" />
+                            </div>
+                        </template>
+                        <div v-else-if="h.row?.shop?.length" class="pop-icons">
+                            <ItemIcon v-for="id in h.row.shop.slice(0, 8)" :key="id" :im="idx.items.get(id)?.im" :size="24" :title="idx.items.get(id)?.n" />
+                        </div>
+                        <div class="pop-actions">
+                            <RouterLink v-if="h.row" :to="modalTo(route, h.kind, h.id)" class="btn tiny">Details</RouterLink>
+                            <button v-if="h.kind === 'monsters'" type="button" class="tiny" @click="toggle(h.id)">{{ focus === h.id ? 'Show all' : 'Only this' }}</button>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="legend">
                 <label class="npc-toggle"><input v-model="showNpcs" type="checkbox"> NPCs <span class="swatch npc"></span></label>

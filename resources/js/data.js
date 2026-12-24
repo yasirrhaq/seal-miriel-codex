@@ -79,6 +79,8 @@ function buildIndexes() {
     for (const s of db.sets.sets) for (const id of s.m) push(idx.setsOf, id, s.i);
     for (const q of db.quests) for (const id of q.giver ?? []) push(idx.npcQuests, id, q.i);
     for (const m of db.maps) for (const id of m.npcs ?? []) push(idx.npcMaps, id, m.i);
+    idx.petFrom = {};
+    for (const p of db.pets) for (const e of p.evo ?? []) if (e.to !== p.i) push(idx.petFrom, e.to, { ...e, from: p.i });
 }
 
 export const fmt = n => (n === undefined || n === null ? '—' : Number(n).toLocaleString('en-US'));
