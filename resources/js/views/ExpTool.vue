@@ -52,13 +52,16 @@ const below = ref(5);
 const above = ref(10);
 const sortBy = ref('rate');
 const mirielOnly = ref(false);
+const bosses = ref('out'); // out | in | only
+const isBoss = m => /^\[Boss\]/i.test(m.n);
 const SORTS = { rate: ['EXP per HP', m => m.exp / m.hp], exp: ['EXP per kill', m => m.exp] };
 const picks = computed(() => {
     const lv = clamp(from.value);
     const score = SORTS[sortBy.value][1];
     return db.monsters
         .filter(m => m.exp > 0 && m.hp > 0 && m.lv >= lv - below.value && m.lv <= lv + above.value && !NOT_A_FIGHT.has(m.k)
-            && !/^\[Boss\]|^\[Stealth\]/i.test(m.n) && (m.mmaps?.length || m.maps?.length) && (!mirielOnly.value || m.src !== 'codex'))
+            && !/^\[Stealth\]/i.test(m.n) && (bosses.value === 'in' || isBoss(m) === (bosses.value === 'only'))
+            && (m.mmaps?.length || m.maps?.length) && (!mirielOnly.value || m.src !== 'codex'))
         .sort((a, b) => score(b) - score(a) || b.exp - a.exp)
         // one entry per name + level (variants repeat)
         .filter((m, n, all) => all.findIndex(o => o.n === m.n && o.lv === m.lv) === n)
@@ -104,6 +107,8 @@ const where = m => (m.mmaps?.length ? m.mmaps : (m.maps ?? []).map(id => idx.map
                     <select v-model.number="above"><option v-for="v in [0, 5, 10, 30, 50]" :key="v" :value="v">{{ v }} levels</option></select></label>
                 <label><span>Rank by</span>
                     <select v-model="sortBy"><option v-for="(o, k) in SORTS" :key="k" :value="k">{{ o[0] }}</option></select></label>
+                <label><span>Bosses</span>
+                    <select v-model="bosses"><option value="out">Leave out</option><option value="in">Include</option><option value="only">Only bosses</option></select></label>
                 <label class="check"><input v-model="mirielOnly" type="checkbox"> Miriel Bale only</label>
             </div>
             <p class="note">Monsters Lv {{ Math.max(1, clamp(from) - below) }}–{{ clamp(from) + above }}. “EXP per HP” finds what levels you fastest for your damage; “EXP per kill” finds the biggest single rewards. Much higher monsters are harder to hit and kill, so widen the window step by step.</p>

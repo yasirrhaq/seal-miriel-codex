@@ -19,6 +19,7 @@ const places = computed(() => (props.mon.maps ?? []).slice(0, 4));
         <div>
             <div class="badges">
                 <span class="badge">Lv {{ mon.lv ?? '?' }}</span>
+                <span v-if="/^\[Boss\]/i.test(mon.n)" class="badge boss">Boss</span>
                 <span v-if="mon.el" class="badge" :data-el="mon.el">{{ mon.el }}</span>
                 <span v-if="mon.k" class="badge soft">{{ mon.k }}</span>
                 <span v-if="mon.src !== 'codex'" class="badge miriel" title="Name, level, HP and drops from Miriel">Miriel</span>

@@ -72,7 +72,7 @@ const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map
         </button>
         <ol v-if="isOpen(f)" class="recipes">
             <li v-for="c in f.hits" :key="c.i" class="recipe">
-                <RouterLink :to="modalTo(route, 'crafts', c.i)" class="recipe-step" :title="c.n">{{ stepOf(c.n) || '•' }}</RouterLink>
+                <span class="recipe-step" :title="c.n">{{ stepOf(c.n) || '•' }}</span>
                 <div class="recipe-mats">
                     <RouterLink v-for="([id, k], j) in c.m ?? []" :key="j" :to="modalTo(route, 'items', id)" class="mat" :title="name(id)">
                         <ItemIcon :im="idx.items.get(id)?.im" :size="28" />
@@ -97,9 +97,12 @@ const results = f => [...new Set(f.list.flatMap(c => (c.pool ?? c.out ?? []).map
                         <span v-if="!c.out?.length" class="note">result not recorded</span>
                     </template>
                 </div>
-                <span v-if="c.p !== undefined" class="badge">{{ c.p }}%</span>
+                <span class="recipe-end">
+                    <span v-if="c.p !== undefined" class="badge">{{ c.p }}%</span>
+                    <RouterLink :to="modalTo(route, 'crafts', c.i)" class="btn tiny">Details</RouterLink>
+                </span>
             </li>
         </ol>
     </section>
-    <p class="note">Hover an icon for its name; click it to open the item. The number on the left opens the full recipe. % under a result is its chance from the Miriel recipe table; results without % come from the codex.</p>
+    <p class="note">Hover an icon for its name; click it to open the item. “Details” opens the full recipe. % under a result is its chance from the Miriel recipe table; results without % come from the codex.</p>
 </template>

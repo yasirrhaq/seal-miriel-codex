@@ -271,6 +271,26 @@ const missionsByMap = {};
 for (const q of quests) for (const s of q.steps ?? []) if (s.k === 'dungeon' && s.map) push(missionsByMap, s.map, q.i);
 const entries = {};
 for (const m of maps) for (const g of m.gates ?? []) if (g.to !== m.i) push(entries, g.to, prune({ from: m.i, lv: g.lv, n: g.n }));
+// entry requirements from Miriel NPC talk: rows of the entry NPC/gate named in the codex gate list, or
+// level-gated apply rows that name the dungeon ("Apply for standard Alcanez (Level 150-185)")
+const talkRows = mr('drop-finder/quests.json').rows;
+const questByFlag = new Map(quests.filter(q => q.flag).map(q => [q.flag, q.i]));
+const isExit = n => /^(exit|to outside|leave)/i.test(n ?? '');
+function entryReqs(family, gateNames) {
+    const token = family.split(/[\s']/)[0];
+    const seen = new Set();
+    return talkRows.filter(r => {
+        const who = r.npcs?.[0]?.name;
+        if (isExit(who) || isExit(r.title)) return false;
+        const byGate = gateNames.has(who) && (r.warp || r.require?.levelMin);
+        const byName = r.warp && token.length >= 6 && /lv|level/i.test(r.title ?? '') && new RegExp(token, 'i').test(r.title ?? '');
+        return byGate || byName;
+    }).map(r => prune({
+        npc: r.npcs?.[0]?.id || undefined, who: r.npcs?.[0]?.name, t: r.title,
+        lvMin: r.require?.levelMin, lvMax: r.require?.levelMax, fame: r.require?.fameMin, cegel: r.require?.cegelMin,
+        items: (r.require?.items ?? []).map(i => [i.id, i.qty]), quest: r.require?.flag ? questByFlag.get(r.require.flag) ?? `flag ${r.require.flag}` : undefined,
+    })).filter(x => (x.lvMin || x.lvMax || x.fame || x.cegel || x.items?.length || x.quest) && !seen.has(JSON.stringify(x)) && seen.add(JSON.stringify(x)));
+}
 write('dungeons.json', maps.filter(m => DUNGEON_KINDS.test(m.k ?? '')).map(m => {
     const fights = (m.mons ?? []).filter(fighter);
     const named = fights.filter(id => /^\[Boss\]/i.test(monById.get(id).n));
@@ -281,9 +301,21 @@ write('dungeons.json', maps.filter(m => DUNGEON_KINDS.test(m.k ?? '')).map(m => 
         mons: fights, boss: named.length ? named : undefined, top: named.length ? undefined : strongest,
         // codex `extra.dun` reward lists are left out: unsourced and not confirmed for Miriel
         missions: uniq(missionsByMap[m.i] ?? []),
-        entry: (entries[m.i] ?? []).filter(e => e.from !== m.i),
+        entry: (entries[m.i] ?? []).filter(e => e.from !== m.i && !isExit(e.n)),
     });
 }));
+// requirements are per family (all floors share the entry NPC); attach to the first floor of each family
+{
+    const list = JSON.parse(readFileSync(join(OUT, 'dungeons.json'), 'utf8'));
+    const fams = new Map();
+    for (const d of list) if (!fams.has(d.family)) fams.set(d.family, d);
+    for (const [family, first] of fams) {
+        const gateNames = new Set(list.filter(d => d.family === family).flatMap(d => (d.entry ?? []).map(e => e.n)).filter(Boolean));
+        const req = entryReqs(family, gateNames);
+        if (req.length) first.req = req.slice(0, 8);
+    }
+    write('dungeons.json', list);
+}
 
 // ---------- letter quests: an item (often a monster drop) starts a quest; Miriel item quests win ----------
 const journal = mr('site/data/quest_journal.json');

@@ -9,6 +9,8 @@ const names = new Map();
 const dropNames = r => names.get(r.i) ?? names.set(r.i, (r.drops ?? []).flatMap(([, ids]) => ids.map(id => idx.items.get(id)?.n ?? '')).join(' ')).get(r.i);
 const filters = [
     { key: 'map', label: 'Map', options: db.maps.filter(m => m.mons?.length).map(m => [m.i, m.n]).sort((a, b) => a[1].localeCompare(b[1])), test: (r, v) => r.maps?.includes(+v) },
+    // bosses are the monsters the data names "[Boss] ..."
+    { key: 'boss', label: 'Boss', options: [['boss', 'Bosses only'], ['normal', 'Non-bosses']], test: (r, v) => /^\[Boss\]/i.test(r.n) === (v === 'boss') },
     { key: 'el', label: 'Element', options: options(rows, r => r.el) },
     { key: 'k', label: 'Kind', options: options(rows, r => r.k) },
     // like Reunion's Bale list: the server's own Bale first; codex-only variants one click away
