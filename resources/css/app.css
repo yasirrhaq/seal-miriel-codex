@@ -403,3 +403,11 @@ section[data-tier="Common"], section[data-tier="Uncommon"], section[data-tier="R
 .compare .cmp-group th { background: var(--surface-2); color: var(--accent); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; padding: .4rem .85rem; }
 .compare .sticky-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 .icon-cell.hit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+/* jobs of one tier side by side; an opened class takes the full row so they fit */
+.tier-jobs { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: flex-start; }
+.tier-jobs .job-block { min-width: 0; max-width: 100%; }
+.tier-jobs .skill-grid { min-width: min(100%, 320px); }
+.line-grid > .skill-line:has(> .acc-head[aria-expanded="true"]) { grid-column: 1 / -1; }
+.tier-row { display: flex; flex-wrap: wrap; gap: .8rem 2.4rem; padding-top: .7rem; border-top: 1px solid var(--line); }
+.tier-row .tier-block { border-top: 0; padding-top: 0; }

@@ -1,35 +1,35 @@
 {
-  "_DataList-c2bbXc2x.js": {
-    "file": "assets/DataList-c2bbXc2x.js",
+  "_DataList-C5NW5KL9.js": {
+    "file": "assets/DataList-C5NW5KL9.js",
     "name": "DataList",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_Facts-54gXwe9x.js": {
-    "file": "assets/Facts-54gXwe9x.js",
+  "_Facts-COyX3zzL.js": {
+    "file": "assets/Facts-COyX3zzL.js",
     "name": "Facts",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_Ref-D5cJ3uKt.js": {
-    "file": "assets/Ref-D5cJ3uKt.js",
+  "_Ref-iRnEr2Ak.js": {
+    "file": "assets/Ref-iRnEr2Ak.js",
     "name": "Ref",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_Refs-vJ3R3cyr.js": {
-    "file": "assets/Refs-vJ3R3cyr.js",
+  "_Refs-CxcQOYtv.js": {
+    "file": "assets/Refs-CxcQOYtv.js",
     "name": "Refs",
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BB_mYLvR.css",
+    "file": "assets/app-DQZGuHLP.css",
     "name": "app",
     "names": [
       "app.css"
@@ -38,7 +38,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DAkAG66S.js",
+    "file": "assets/app-By2Ab2dK.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -74,7 +74,7 @@
     ]
   },
   "resources/js/views/CompareTool.vue": {
-    "file": "assets/CompareTool-ByG0F1uT.js",
+    "file": "assets/CompareTool-CxLlVTnS.js",
     "name": "CompareTool",
     "src": "resources/js/views/CompareTool.vue",
     "isDynamicEntry": true,
@@ -83,147 +83,147 @@
     ]
   },
   "resources/js/views/CraftsList.vue": {
-    "file": "assets/CraftsList-CB2NuzTC.js",
+    "file": "assets/CraftsList-DVcTmEZp.js",
     "name": "CraftsList",
     "src": "resources/js/views/CraftsList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_DataList-c2bbXc2x.js"
+      "_DataList-C5NW5KL9.js"
     ]
   },
   "resources/js/views/CraftsView.vue": {
-    "file": "assets/CraftsView-C1BSw_ZP.js",
+    "file": "assets/CraftsView-GOMrH2SR.js",
     "name": "CraftsView",
     "src": "resources/js/views/CraftsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Refs-vJ3R3cyr.js",
+      "_Refs-CxcQOYtv.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/DungeonsTool.vue": {
-    "file": "assets/DungeonsTool-DmGlKY49.js",
+    "file": "assets/DungeonsTool-CsRiXTGn.js",
     "name": "DungeonsTool",
     "src": "resources/js/views/DungeonsTool.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Refs-vJ3R3cyr.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Refs-CxcQOYtv.js",
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/ExchangesTool.vue": {
-    "file": "assets/ExchangesTool-Di7Kiv_T.js",
+    "file": "assets/ExchangesTool-ULb_yuuA.js",
     "name": "ExchangesTool",
     "src": "resources/js/views/ExchangesTool.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/ExpTool.vue": {
-    "file": "assets/ExpTool-Dk1n_968.js",
+    "file": "assets/ExpTool-eC1r4swB.js",
     "name": "ExpTool",
     "src": "resources/js/views/ExpTool.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/Home.vue": {
-    "file": "assets/Home-DYG8B3di.js",
+    "file": "assets/Home-CbbeaY26.js",
     "name": "Home",
     "src": "resources/js/views/Home.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/ItemsList.vue": {
-    "file": "assets/ItemsList-CND1wR1Y.js",
+    "file": "assets/ItemsList-C_UsGxqH.js",
     "name": "ItemsList",
     "src": "resources/js/views/ItemsList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_DataList-c2bbXc2x.js"
+      "_DataList-C5NW5KL9.js"
     ]
   },
   "resources/js/views/ItemsView.vue": {
-    "file": "assets/ItemsView-DERMUJ1T.js",
+    "file": "assets/ItemsView-BfCPUP4U.js",
     "name": "ItemsView",
     "src": "resources/js/views/ItemsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Facts-54gXwe9x.js",
-      "_Refs-vJ3R3cyr.js",
-      "_Ref-D5cJ3uKt.js",
+      "_Facts-COyX3zzL.js",
+      "_Refs-CxcQOYtv.js",
+      "_Ref-iRnEr2Ak.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/LettersTool.vue": {
-    "file": "assets/LettersTool-BaOk_hsQ.js",
+    "file": "assets/LettersTool-3RhyIwtA.js",
     "name": "LettersTool",
     "src": "resources/js/views/LettersTool.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/MapsList.vue": {
-    "file": "assets/MapsList-h_-4aVhr.js",
+    "file": "assets/MapsList-DtPCH1hE.js",
     "name": "MapsList",
     "src": "resources/js/views/MapsList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_DataList-c2bbXc2x.js"
+      "_DataList-C5NW5KL9.js"
     ]
   },
   "resources/js/views/MapsView.vue": {
-    "file": "assets/MapsView-CeUMt8T3.js",
+    "file": "assets/MapsView-DVJak91g.js",
     "name": "MapsView",
     "src": "resources/js/views/MapsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Refs-vJ3R3cyr.js",
-      "_Ref-D5cJ3uKt.js",
+      "_Refs-CxcQOYtv.js",
+      "_Ref-iRnEr2Ak.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/MonstersList.vue": {
-    "file": "assets/MonstersList-DM_cWBAs.js",
+    "file": "assets/MonstersList-su1fRmp9.js",
     "name": "MonstersList",
     "src": "resources/js/views/MonstersList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_DataList-c2bbXc2x.js",
-      "_Ref-D5cJ3uKt.js"
+      "_DataList-C5NW5KL9.js",
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/MonstersView.vue": {
-    "file": "assets/MonstersView-BxssKgZX.js",
+    "file": "assets/MonstersView-lFN5NqeM.js",
     "name": "MonstersView",
     "src": "resources/js/views/MonstersView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Facts-54gXwe9x.js",
-      "_Refs-vJ3R3cyr.js",
+      "_Facts-COyX3zzL.js",
+      "_Refs-CxcQOYtv.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/NotFound.vue": {
-    "file": "assets/NotFound-CaGSFSUk.js",
+    "file": "assets/NotFound-D3pJOBZV.js",
     "name": "NotFound",
     "src": "resources/js/views/NotFound.vue",
     "isDynamicEntry": true,
@@ -232,86 +232,86 @@
     ]
   },
   "resources/js/views/NpcsList.vue": {
-    "file": "assets/NpcsList-CykD7BMl.js",
+    "file": "assets/NpcsList-DsJHBB-w.js",
     "name": "NpcsList",
     "src": "resources/js/views/NpcsList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_DataList-c2bbXc2x.js"
+      "_DataList-C5NW5KL9.js"
     ]
   },
   "resources/js/views/NpcsView.vue": {
-    "file": "assets/NpcsView-CCrm80Gd.js",
+    "file": "assets/NpcsView-CzswF0FQ.js",
     "name": "NpcsView",
     "src": "resources/js/views/NpcsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Facts-54gXwe9x.js",
-      "_Refs-vJ3R3cyr.js",
-      "_Ref-D5cJ3uKt.js",
+      "_Facts-COyX3zzL.js",
+      "_Refs-CxcQOYtv.js",
+      "_Ref-iRnEr2Ak.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/PetsList.vue": {
-    "file": "assets/PetsList-BTMNrcwO.js",
+    "file": "assets/PetsList-Mmo_ZuH4.js",
     "name": "PetsList",
     "src": "resources/js/views/PetsList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/PetsView.vue": {
-    "file": "assets/PetsView-CokpZjcZ.js",
+    "file": "assets/PetsView-gfxgljbf.js",
     "name": "PetsView",
     "src": "resources/js/views/PetsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Facts-54gXwe9x.js",
-      "_Refs-vJ3R3cyr.js",
-      "_Ref-D5cJ3uKt.js",
+      "_Facts-COyX3zzL.js",
+      "_Refs-CxcQOYtv.js",
+      "_Ref-iRnEr2Ak.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/QuestsList.vue": {
-    "file": "assets/QuestsList-CqE1I5zr.js",
+    "file": "assets/QuestsList-BSw_tVLo.js",
     "name": "QuestsList",
     "src": "resources/js/views/QuestsList.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_DataList-c2bbXc2x.js"
+      "_DataList-C5NW5KL9.js"
     ]
   },
   "resources/js/views/QuestsView.vue": {
-    "file": "assets/QuestsView-D8DnS03F.js",
+    "file": "assets/QuestsView-Bm9nqnRa.js",
     "name": "QuestsView",
     "src": "resources/js/views/QuestsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Facts-54gXwe9x.js",
-      "_Refs-vJ3R3cyr.js",
-      "_Ref-D5cJ3uKt.js",
+      "_Facts-COyX3zzL.js",
+      "_Refs-CxcQOYtv.js",
+      "_Ref-iRnEr2Ak.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/RefineTool.vue": {
-    "file": "assets/RefineTool-DXFuhnO3.js",
+    "file": "assets/RefineTool-e0_PkvxG.js",
     "name": "RefineTool",
     "src": "resources/js/views/RefineTool.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   },
   "resources/js/views/SetsList.vue": {
-    "file": "assets/SetsList-FhK8958Q.js",
+    "file": "assets/SetsList-DvjHyKBl.js",
     "name": "SetsList",
     "src": "resources/js/views/SetsList.vue",
     "isDynamicEntry": true,
@@ -320,18 +320,18 @@
     ]
   },
   "resources/js/views/SetsView.vue": {
-    "file": "assets/SetsView-By446fVt.js",
+    "file": "assets/SetsView-Dg-87KwV.js",
     "name": "SetsView",
     "src": "resources/js/views/SetsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Refs-vJ3R3cyr.js",
+      "_Refs-CxcQOYtv.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/ShopsList.vue": {
-    "file": "assets/ShopsList-bz75cbX6.js",
+    "file": "assets/ShopsList-Bh5ECWuS.js",
     "name": "ShopsList",
     "src": "resources/js/views/ShopsList.vue",
     "isDynamicEntry": true,
@@ -340,7 +340,7 @@
     ]
   },
   "resources/js/views/SkillsList.vue": {
-    "file": "assets/SkillsList-CmdV6g9U.js",
+    "file": "assets/SkillsList-r6liqEEX.js",
     "name": "SkillsList",
     "src": "resources/js/views/SkillsList.vue",
     "isDynamicEntry": true,
@@ -349,25 +349,25 @@
     ]
   },
   "resources/js/views/SkillsView.vue": {
-    "file": "assets/SkillsView-BGqm38NU.js",
+    "file": "assets/SkillsView-BtICUXE0.js",
     "name": "SkillsView",
     "src": "resources/js/views/SkillsView.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Facts-54gXwe9x.js",
-      "_Ref-D5cJ3uKt.js",
+      "_Facts-COyX3zzL.js",
+      "_Ref-iRnEr2Ak.js",
       "resources/js/views/NotFound.vue"
     ]
   },
   "resources/js/views/StoryTool.vue": {
-    "file": "assets/StoryTool-DoK_tq7b.js",
+    "file": "assets/StoryTool-D4LsFitB.js",
     "name": "StoryTool",
     "src": "resources/js/views/StoryTool.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_Ref-D5cJ3uKt.js"
+      "_Ref-iRnEr2Ak.js"
     ]
   }
 }

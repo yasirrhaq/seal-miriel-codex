@@ -90,10 +90,13 @@ const flip = key => (open.value = { ...open.value, [key]: !isOpen(key) });
                 <span class="line-head">{{ l.name }} <small>{{ l.total }} skills · {{ l.jobs.flat().map(j => j.name).join(', ') }}</small></span>
                 <span class="chev" aria-hidden="true">▸</span>
             </button>
-            <template v-for="(jobs, t) in isOpen(l.name) ? l.jobs : []" :key="t">
-                <div v-if="jobs.length" class="tier-block">
+            <!-- 1st job on its own row; 2nd and 3rd job share a row when there is room -->
+            <div v-for="(row, r) in isOpen(l.name) ? [[0], [1, 2]] : []" :key="r" class="tier-row">
+            <template v-for="t in row" :key="t">
+                <div v-if="l.jobs[t].length" class="tier-block">
                     <div class="tier-label">{{ TIER[t] }}</div>
-                    <div v-for="j in jobs" :key="j.name" class="job-block">
+                    <div class="tier-jobs">
+                    <div v-for="j in l.jobs[t]" :key="j.name" class="job-block">
                         <h3>{{ j.name }} <small>{{ j.list.length }}</small></h3>
                         <SkillBoard v-if="boardFor(j.name)" :job="boardFor(j.name)" :rec="tree.rec" />
                         <div v-else class="skill-grid">
@@ -104,8 +107,10 @@ const flip = key => (open.value = { ...open.value, [key]: !isOpen(key) });
                             </RouterLink>
                         </div>
                     </div>
+                    </div>
                 </div>
             </template>
+            </div>
         </section>
         <section v-for="o in other" :key="o.name" class="card skill-line acc">
             <button type="button" class="acc-head" :aria-expanded="isOpen(o.name)" @click="flip(o.name)">
