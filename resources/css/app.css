@@ -11,6 +11,11 @@
     --accent-soft: rgb(224 178 94 / .14);
     --link: #8cc8d0;
     --shadow: 0 1px 2px rgb(0 0 0 / .25), 0 8px 24px rgb(0 0 0 / .18);
+    /* drop rarity, lifted for dark backgrounds */
+    --t-common: #a7b4c7;
+    --t-uncommon: #5fcf7e;
+    --t-rare: #6aa1ff;
+    --t-vrare: #c387f2;
     color-scheme: dark;
 }
 [data-theme="light"] {
@@ -25,6 +30,11 @@
     --accent-soft: rgb(168 116 28 / .12);
     --link: #2b7380;
     --shadow: 0 1px 2px rgb(60 45 20 / .06), 0 8px 24px rgb(60 45 20 / .08);
+    /* drop rarity, the in-game colours */
+    --t-common: #56657a;
+    --t-uncommon: #1e8c3a;
+    --t-rare: #1f5fcc;
+    --t-vrare: #8a2fc4;
     color-scheme: light;
 }
 
@@ -141,9 +151,14 @@ table.list { width: 100%; border-collapse: collapse; }
 .drops .ref { border-color: transparent; background: transparent; padding-left: 0; }
 .drops .ref:hover { border-color: transparent; color: var(--accent); }
 .tier { font-size: .72rem; font-weight: 600; color: var(--soft); white-space: nowrap; }
-.tier[data-tier="Uncommon"] { color: #7fbf7f; }
-.tier[data-tier="Rare"] { color: #79a9e6; }
-.tier[data-tier="Very rare"] { color: #b598dc; }
+[data-tier="Common"] { --tier: var(--t-common); }
+[data-tier="Uncommon"] { --tier: var(--t-uncommon); }
+[data-tier="Rare"] { --tier: var(--t-rare); }
+[data-tier="Very rare"] { --tier: var(--t-vrare); }
+.tier[data-tier] { color: var(--tier, var(--soft)); text-transform: uppercase; letter-spacing: .04em; }
+.drops li[data-tier] .ref span, section[data-tier] .ref > span { color: var(--tier, inherit); font-weight: 600; }
+section[data-tier] h3 { color: var(--tier, inherit); }
+section[data-tier="Common"], section[data-tier="Uncommon"], section[data-tier="Rare"], section[data-tier="Very rare"] { border-left: 3px solid var(--tier); }
 .tier[data-tier="On defeat"], .tier[data-tier="Special"] { color: var(--accent); }
 .icon-grid { display: flex; flex-wrap: wrap; gap: 4px; }
 .icon-cell { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--surface-2); border: 1px solid transparent; }

@@ -41,7 +41,7 @@ const places = computed(() => (props.mon.maps ?? []).slice(0, 4));
         <div><dt>EXP</dt><dd>{{ fmt(mon.exp) }}</dd></div>
     </dl>
     <ul v-if="drops.length" class="drops">
-        <li v-for="[id, group] in drops.slice(0, TOP)" :key="id + group">
+        <li v-for="[id, group] in drops.slice(0, TOP)" :key="id + group" :data-tier="group">
             <Ref type="items" :id="id" />
             <span class="tier" :data-tier="group">{{ group }}</span>
         </li>

@@ -37,7 +37,7 @@ const facts = computed(() => [
                 <p class="note">{{ mon.src === 'codex' ? 'Data: Codex' : 'Data: Miriel (name, level, HP, drops); other stats from Codex' }}</p>
             </section>
         </div>
-        <Refs v-for="[group, ids] in mon.drops ?? []" :key="group" :title="'Drops · ' + group" type="items" :list="ids" />
+        <Refs v-for="[group, ids] in mon.drops ?? []" :key="group" :title="'Drops · ' + group" type="items" :list="ids" :tier="group" />
         <p v-if="!mon.drops?.length" class="empty">No recorded drops.</p>
         <Refs title="Found on maps" type="maps" :list="mon.maps ?? []" />
     </article>
