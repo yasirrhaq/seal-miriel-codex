@@ -5,6 +5,7 @@ import { db, fmt, matches, modalTo, load } from '../data.js';
 import Thumb from '../components/Thumb.vue';
 import SkillBoard from '../components/SkillBoard.vue';
 import ClassTree from '../components/ClassTree.vue';
+import JobPanel from '../components/JobPanel.vue';
 
 // Basic skills first, then one card per class line: 1st job, its 2nd jobs, their 3rd jobs.
 const route = useRoute();
@@ -40,6 +41,8 @@ const lines = computed(() => Object.entries(JOBS).filter(([id]) => tierOf(+id) =
 // classes the id table doesn't place (e.g. Beggar)
 const other = computed(() => [...byClass.value].filter(([j]) => !BASIC[j] && !(j in idOf)).map(([name, list]) => ({ name, list })));
 const TIER = ['1st job', '2nd job', '3rd job'];
+// one colour per branch of the class tree (left warm, right cool, like the in-game advancement screen)
+const BRANCH = ['#e98a6f', '#6fb3ea', '#8fd18f', '#c79af0'];
 
 // in-game tree boards; until they load (or for a job without one) the tile grid is shown
 const tree = ref(null);
@@ -100,27 +103,21 @@ async function pickJob(line, name) {
                 <span class="line-head">{{ l.name }} <small>{{ l.total }} skills · {{ l.jobs.flat().map(j => j.name).join(', ') }}</small></span>
                 <span class="chev" aria-hidden="true">▸</span>
             </button>
-            <ClassTree :jobs="l.jobs" :third-of="thirdOf" @pick="name => pickJob(l.name, name)" />
-            <!-- 1st job on its own row; 2nd and 3rd job share a row when there is room -->
-            <div v-for="(row, r) in isOpen(l.name) ? [[0], [1, 2]] : []" :key="r" class="tier-row">
-            <template v-for="t in row" :key="t">
-                <div v-if="l.jobs[t].length" class="tier-block">
-                    <div class="tier-label">{{ TIER[t] }}</div>
-                    <div class="tier-jobs">
-                    <div v-for="j in l.jobs[t]" :id="'job-' + j.name" :key="j.name" class="job-block">
-                        <h3>{{ j.name }} <small>{{ j.list.length }}</small></h3>
-                        <SkillBoard v-if="boardFor(j.name)" :job="boardFor(j.name)" :rec="tree.rec" />
-                        <div v-else class="skill-grid">
-                            <RouterLink v-for="s in j.list" :key="s.i" :to="modalTo(route, 'skills', s.i)" class="skill-tile">
-                                <Thumb type="skills" :row="s" :size="36" />
-                                <span>{{ s.n }}</span>
-                                <small v-if="s.req">Lv {{ s.req }}</small>
-                            </RouterLink>
-                        </div>
-                    </div>
+            <!-- closed: compact class path; open: the full tree, 1st job on top, each 2nd job branching down to its 3rd job -->
+            <ClassTree v-if="!isOpen(l.name)" :jobs="l.jobs" :third-of="thirdOf" @pick="name => pickJob(l.name, name)" />
+            <div v-else class="jobtree">
+                <div class="jt-root">
+                    <JobPanel v-if="l.jobs[0][0]" :job="l.jobs[0][0]" tier="1st job" :board="boardFor(l.jobs[0][0].name)" :rec="tree?.rec" />
+                </div>
+                <div v-if="l.jobs[1].length" class="jt-branches">
+                    <div v-for="(b, n) in l.jobs[1]" :key="b.name" class="jt-col" :style="{ '--branch': BRANCH[n % BRANCH.length] }">
+                        <JobPanel :job="b" tier="2nd job" :board="boardFor(b.name)" :rec="tree?.rec" />
+                        <template v-for="t in l.jobs[2].filter(x => thirdOf(b.name).includes(x.name))" :key="t.name">
+                            <div class="jt-down" aria-hidden="true"></div>
+                            <JobPanel :job="t" tier="3rd job" :board="boardFor(t.name)" :rec="tree?.rec" />
+                        </template>
                     </div>
                 </div>
-            </template>
             </div>
         </section>
         <section v-for="o in other" :key="o.name" class="card skill-line acc">
