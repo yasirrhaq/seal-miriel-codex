@@ -29,5 +29,15 @@ const router = createRouter({
     scrollBehavior: (to, from, saved) => saved ?? (to.path !== from.path ? { top: 0 } : false),
 });
 
+// after a new deploy, an open tab still asks for the old hashed chunk files; reload to get the new build,
+// but at most once per 30 s so a file that is really missing shows the error message instead of looping
+window.addEventListener('vite:preloadError', e => {
+    const last = +sessionStorage.getItem('chunk-reload') || 0;
+    if (Date.now() - last < 30000) return;
+    sessionStorage.setItem('chunk-reload', String(Date.now()));
+    e.preventDefault();
+    location.reload();
+});
+
 boot();
 createApp(App).use(router).mount('#app');

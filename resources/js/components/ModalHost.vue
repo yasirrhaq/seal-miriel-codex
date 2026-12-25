@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, nextTick, defineAsyncComponent } from 'vue';
+import { ref, computed, watch, nextTick, defineAsyncComponent, h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { TYPES } from '../data.js';
 
@@ -9,7 +9,9 @@ const comps = {};
 // modal-only types: no list page of their own (a quest chain opens from an exchange)
 const MODAL_ONLY = { chain: 'Chain' };
 const viewName = type => TYPES[type] ?? MODAL_ONLY[type];
-const comp = type => (comps[type] ??= defineAsyncComponent(views[`../views/${viewName(type)}View.vue`]));
+// a view that fails to load (e.g. its file changed after an update) shows a reload prompt instead of a blank popup
+const LoadFailed = { props: ['error'], render: () => h('div', { class: 'boot', role: 'alert' }, [h('p', "This part didn't load. The site may have been updated since you opened it."), h('button', { type: 'button', onClick: () => location.reload() }, 'Reload')]) };
+const comp = type => (comps[type] ??= defineAsyncComponent({ loader: views[`../views/${viewName(type)}View.vue`], errorComponent: LoadFailed, timeout: 15000 }));
 
 const route = useRoute();
 const router = useRouter();
