@@ -655,6 +655,9 @@ td.down { color: var(--soft); }
 .upg-ok { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .upg-ok:hover { filter: brightness(1.08); }
 .upg-btns button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.upg-auto { display: flex !important; justify-content: center; margin-top: .6rem; }
+.rs-grade { margin: -.3rem 0 0; }
+.rs-pick .note .ghost { height: 28px; padding: 0 .6rem; font-size: .8rem; }
 .upg-result { min-height: 1.4em; margin: .6rem 0 0; text-align: center; font-weight: 700; }
 .upg-result.ok, .rs-log .ok { color: var(--t-uncommon); }
 .upg-result.bad, .rs-log .bad { color: #ef8b6f; }

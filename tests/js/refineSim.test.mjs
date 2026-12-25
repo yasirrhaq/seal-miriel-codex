@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { runOnce, simulate, failTo, rateAt, parseGuard, step } from '../../resources/js/refineSim.js';
+import { runOnce, simulate, failTo, rateAt, parseCash, cashOk, step } from '../../resources/js/refineSim.js';
 
 const data = JSON.parse(readFileSync(new URL('../../public/data/refine.json', import.meta.url), 'utf8'));
 const gem = data.levels['1']; // gem refine: +1..3 100%, +7 fail drops (fp 3), +8 mode 3, +9.. destroyed
@@ -41,22 +41,39 @@ test('+9 -> +10 succeeds at the +10 rate (15%) and otherwise breaks', () => {
     assert.ok(Math.abs(s.broke - 85) < 1, `got ${s.broke}`);
 });
 
-test('protection item texts parse into guards', () => {
-    const by = id => parseGuard(data.helpers.find(h => h.i === id).text);
-    assert.deepEqual(by(8027), { to: 7, save: 0.7 });
-    assert.deepEqual(by(8046), { to: 7, save: 1 });
-    assert.deepEqual(by(12362), { to: 6, save: 0.8 });
-    assert.deepEqual(by(21983), { keep: true, save: 1 });
-    assert.equal(by(15579), null); // "100% success" text is not a guard
+const cash = id => parseCash(data.helpers.find(h => h.i === id));
+const name = { 432: 'Crystal', 433: 'Ruby', 434: 'Diamond', 3981: 'Pink Diamond' };
+const gemName = id => name[id] ?? '';
+
+test('cash item descriptions parse into rules', () => {
+    assert.deepEqual(cash(8027), { to: 7, save: 0.7, onlyBreak: true });            // Toolbox 1
+    assert.deepEqual(cash(8028), { nexts: [7, 8], to: 5, save: 1 });                // Refining Potion
+    assert.deepEqual(cash(13277), { only: 'special', to: 6, save: 1, onlyBreak: true });
+    assert.deepEqual(cash(35974), { hellscream: true, lv: { n: [8, 11], g: [7, 11] }, to: 6, save: 1 });
+    assert.deepEqual(cash(15583), { sure: 'Ruby' });
+    assert.deepEqual(cash(25814), { only: 'normal', sure: 'Ruby' });
+    assert.equal(cash(23745), null);                                                // ore, not a cash item
 });
 
-test('a guard only works from +8 (normal) / +7 (graded) and only when it beats the failure', () => {
-    const fail = () => 0.99; // every try fails, every guard roll succeeds
-    const keep = { keep: true, save: 1 };
-    assert.equal(step(gem, data.runes, 8, { guard: keep }, fail).to, 8);              // +9 fail would destroy
-    assert.equal(step(gem, data.runes, 7, { guard: keep }, fail).to, 3);              // normal +7: not accepted yet
-    assert.equal(step(gem, data.runes, 7, { guard: keep, graded: true }, fail).to, 7); // graded +7: accepted
-    assert.equal(step(gem, data.runes, 9, { guard: { to: 7, save: 1 } }, fail).to, 7);
+test('the window takes a cash item only where its text allows', () => {
+    assert.equal(cashOk(cash(8046), 7, { graded: false }), false); // break guard: normal items from +8
+    assert.equal(cashOk(cash(8046), 7, { graded: true }), true);
+    assert.equal(cashOk(cash(13277), 9, { graded: false }), false); // special items only
+    assert.equal(cashOk(cash(8028), 6, {}), true);                  // try for +7
+    assert.equal(cashOk(cash(8028), 8, {}), false);                 // try for +9
+    assert.equal(cashOk(cash(35974), 8, { hellscream: false }), false);
+    assert.equal(cashOk(cash(35974), 11, { hellscream: true }), true);
+    assert.equal(cashOk(cash(15583), 4, { gem: 'Ruby' }), true);
+    assert.equal(cashOk(cash(15583), 7, { gem: 'Diamond' }), false);
+    assert.equal(cashOk(cash(25814), 4, { gem: 'Ruby', graded: true }), false);
+});
+
+test('cash items change the try the way their text says', () => {
+    const fail = () => 0.99; // every try fails, every save roll works
+    assert.equal(step(gem, data.runes, 8, { cash: cash(8046), gemName }, fail).to, 7);  // +9 would break -> +7
+    assert.equal(step(gem, data.runes, 6, { cash: cash(8028), gemName }, fail).to, 5);  // +7 fail drops to +4 -> +5
+    assert.equal(step(gem, data.runes, 7, { cash: cash(8046), gemName }, fail).to, 3);  // normal +7: not taken yet
+    assert.equal(step(gem, data.runes, 5, { cash: cash(15583), gemName }, fail).ok, true); // blessed ruby: 100%
 });
 
 test('picked rune ids only apply to their own gem', () => {

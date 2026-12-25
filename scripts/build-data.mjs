@@ -406,7 +406,7 @@ write('consumables.json', cx('consumables'));
 const refineExtra = cx('refine');
 write('refine.json', {
     kinds: opts.refineKinds, fail: opts.failModes, levels: opts.refine,
-    runes: refineExtra.runes, helpers: refineExtra.helpers?.map(h => ({ i: h.i, text: h.text })), manuals: refineExtra.manuals, rules: refineExtra.rules,
+    runes: refineExtra.runes, helpers: refineExtra.helpers?.map(h => prune({ i: h.i, text: h.text, d: details[Math.floor(h.i / 1000)]?.[h.i]?.d })), manuals: refineExtra.manuals, rules: refineExtra.rules,
 });
 const stats = cx('stats');
 write('exp.json', { maxLv: stats.maxLv, exp: stats.exp });
