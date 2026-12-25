@@ -609,3 +609,12 @@ td.down { color: var(--soft); }
 .badge, .src-tag, .kind-tag, .give-tag, .chip { align-self: center; line-height: 1.4; white-space: nowrap; }
 /* source tag: same pill as a badge, outlined so it reads as metadata, not a value */
 .src-tag { margin-left: auto; font-size: .68rem; font-weight: 600; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); background: none; }
+
+/* refine simulator */
+.sim { display: flex; flex-direction: column; gap: .8rem; }
+.sim .filters { padding: 0; border: 0; background: none; margin: 0; }
+.sim-result { display: flex; flex-direction: column; gap: .6rem; }
+.sim-log ol { margin: .3rem 0 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 2px; font-size: .88rem; }
+.sim-log li.ok { color: var(--t-uncommon); }
+.sim-log li.bad { color: #ef8b6f; }
+.sim-log small { color: var(--soft); }

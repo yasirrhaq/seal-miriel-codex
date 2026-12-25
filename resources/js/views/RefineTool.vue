@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { load } from '../data.js';
 import Ref from '../components/Ref.vue';
+import RefineSim from '../components/RefineSim.vue';
 
 // Refine rates per kind, rune stones (+% for a gem), protection items, refinement manuals and the game's rules.
 const data = ref(null);
@@ -14,6 +15,9 @@ const fetchData = () => {
 fetchData();
 const levels = computed(() => data.value?.levels[kind.value] ?? []);
 const runesFor = gem => (data.value?.runes ?? []).filter(r => r.gem === gem).sort((a, b) => a.add - b.add);
+// what a failure does, as the client shows it: stays, destroyed (grade-dependent at +8) or drops to +(target - fp)
+const onFail = l => (l.fail === 0 ? `Stays at +${l.lv - 1}` : l.fail === 2 ? 'Item destroyed'
+    : l.fail === 3 ? `Normal: drops to +${Math.max(0, l.lv - l.fp)} · G/DG/XG: destroyed` : `Drops to +${Math.max(0, l.lv - l.fp)}`);
 const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] items', C: 'Critical [C] items' };
 </script>
 
@@ -22,11 +26,15 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
     <p v-if="failed" class="empty" role="alert">Refine data didn't load. <button type="button" @click="fetchData">Try again</button></p>
     <p v-else-if="!data" class="empty" role="status">Loading…</p>
     <template v-else>
-        <details class="card acc-d" open>
-        <summary><span class="line-head">Success rates <small>per refine level, with rune stones</small></span></summary>
         <div class="tabs" role="tablist">
             <button v-for="(label, k) in data.kinds" :key="k" type="button" role="tab" :aria-selected="kind === k" :class="{ on: kind === k }" @click="kind = k">{{ label }}</button>
         </div>
+        <details class="card acc-d" open>
+            <summary><span class="line-head">Simulator <small>{{ data.kinds[kind] }} · try a refine from one level to another</small></span></summary>
+            <RefineSim :key="kind" :levels="levels" :runes="data.runes" :rules="data.rules" />
+        </details>
+        <details class="card acc-d" open>
+        <summary><span class="line-head">Success rates <small>per refine level, with rune stones</small></span></summary>
         <div class="table-wrap">
             <table class="list">
                 <thead><tr><th scope="col">To +</th><th scope="col">Gem</th><th scope="col" class="num">Success</th><th scope="col">With a rune stone</th><th scope="col">On failure</th><th scope="col">Note</th></tr></thead>
@@ -41,7 +49,7 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
                             </template>
                             <span v-else class="note">—</span>
                         </td>
-                        <td>{{ data.fail[l.fail] ?? '—' }}</td>
+                        <td>{{ onFail(l) }}</td>
                         <td class="note">{{ l.text }}</td>
                     </tr>
                 </tbody>

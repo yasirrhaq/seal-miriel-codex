@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "data": "node scripts/build-data.mjs"
+        "data": "node scripts/build-data.mjs",
+        "test:js": "node --test tests/js/refineSim.test.mjs"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.1.2",
