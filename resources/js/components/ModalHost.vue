@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, defineAsyncComponent, h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { TYPES } from '../data.js';
+import { TYPES, isBookmarked, toggleBookmark } from '../data.js';
 
 // Shows the record named by ?m=<type>-<id> in a native <dialog>; Back, Esc, ✕ and the backdrop close it.
 const views = import.meta.glob('../views/*View.vue');
@@ -50,6 +50,7 @@ const onBackdrop = e => e.target === dlg.value && close();
         <div v-if="target" class="modal-body">
             <div class="modal-bar">
                 <button v-if="canBack" type="button" class="modal-back" @click="router.back()">← Back</button>
+                <button v-if="TYPES[target.type]" type="button" class="modal-star" :aria-pressed="isBookmarked(target.type, target.id)" :title="isBookmarked(target.type, target.id) ? 'Remove from My list' : 'Add to My list'" @click="toggleBookmark(target.type, target.id)">{{ isBookmarked(target.type, target.id) ? '★ Saved' : '☆ Save' }}</button>
                 <button type="button" class="modal-x" aria-label="Close" @click="close">✕</button>
             </div>
             <component :is="comp(target.type)" :id="target.id" :key="target.type + target.id" />

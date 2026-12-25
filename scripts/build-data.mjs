@@ -169,7 +169,7 @@ const monsters = cx('monsters').map(c => {
     if (defeat[c.i] && !b) drops.push(['On defeat', defeat[c.i].map(([id]) => id)]);
     return prune({
         i: c.i, n: b?.name ?? c.n, lv: b?.level ?? c.lv, hp: b?.hp ?? c.hp, atk: c.atk, def: c.def, exp: c.exp, eva: c.eva, el: c.el,
-        k: kinds[c.i]?.k, img: monImg[c.i], maps: uniq(monMaps[c.i] ?? []), mmaps: b?.maps, drops,
+        k: kinds[c.i]?.k, gi: kinds[c.i]?.it, img: monImg[c.i], maps: uniq(monMaps[c.i] ?? []), mmaps: b?.maps, drops,
         src: b ? 'miriel+codex' : 'codex',
     });
 });
@@ -179,10 +179,17 @@ write('monsters.json', monsters);
 const shops = cx('shops');
 const npcImg = cx('npc_images');
 const npcKinds = cx('npc_kinds');
-write('npcs.json', cx('npcs').map(n => prune({
-    i: n.i, n: n.n, lv: n.lv, hp: n.hp, img: npcImg[n.i], k: npcKinds[n.i]?.k,
-    shop: n.shop ? (shops[n.shop] ?? []).filter(Boolean) : undefined, at: npcPlaces[n.i],
-})));
+// Miriel's npc_shops (seller lists + which NPC uses which seller) win; codex shop lists fill sellers Miriel lacks
+const mShops = mr('site/data/npc_shops.json');
+write('npcs.json', cx('npcs').map(n => {
+    const seller = mShops.npcs?.[n.i]?.seller ?? n.shop;
+    const miriel = seller != null ? mShops.sellers?.[seller] : null;
+    const list = (miriel ?? (seller != null ? shops[seller] : null) ?? []).filter(Boolean);
+    return prune({
+        i: n.i, n: n.n, lv: n.lv, hp: n.hp, img: npcImg[n.i], k: npcKinds[n.i]?.k,
+        shop: list.length ? list : undefined, shopSrc: list.length ? (miriel ? 'miriel' : 'codex') : undefined, at: npcPlaces[n.i],
+    });
+}));
 
 // ---------- skills ----------
 const skillDetail = cx('skills_detail');
@@ -403,6 +410,27 @@ write('refine.json', {
 });
 const stats = cx('stats');
 write('exp.json', { maxLv: stats.maxLv, exp: stats.exp });
+
+// ---------- game systems ----------
+// cooking: Miriel gourmet recipes (skill level, ingredients, result) win; the codex adds the main dish / plate
+// item and its recipe books. Miriel's other `cook` table has no field names, so it isn't used.
+const mCook = mCraft.gourmet ?? {};
+const cCook = new Map((cx('cook').cook ?? []).map(r => [r.r, r]));
+write('cooking.json', {
+    recipes: Object.entries(mCook).map(([r, x]) => prune({
+        r: +r, lv: x.skill, need: x.need, out: x.result, main: cCook.get(+r)?.main, dish: cCook.get(+r)?.dish, k: cCook.get(+r)?.k, src: 'miriel',
+    })).concat([...cCook.values()].filter(c => !mCook[c.r]).map(c => prune({ r: c.r, lv: c.lv, need: [...c.m, ...(c.dish ? [c.dish] : [])], out: c.o, main: c.main, k: c.k, src: 'codex' }))),
+    books: cx('cook').books ?? [],
+});
+// fusion: Miriel's table is unlabelled numbers, so the labelled codex list is used (tagged codex in the UI)
+write('fusion.json', cx('fusion'));
+// fishing: Miriel bait grades/prices, rods and rules (no catch table exists in either source)
+const bait = mr('site/data/fishing_bait.json');
+write('fishing.json', { fields: bait.baitFields, baits: bait.baits, rods: bait.rods, rules: bait.rules });
+write('arcane.json', cx('arcane'));
+write('indiv.json', cx('indiv'));
+write('buffs.json', cx('buffs'));
+write('gems.json', cx('skill_gems'));
 
 // ---------- assets ----------
 cpSync(join(CODEX, 'assets'), OUT, { recursive: true });

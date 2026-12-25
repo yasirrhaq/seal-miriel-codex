@@ -66,7 +66,7 @@ const hit = id => q.value.trim().length >= 2 && matches(idx.items.get(id) ?? { n
                         <Thumb type="npcs" :row="n" :size="48" />
                         <div>
                             <RouterLink :to="modalTo(route, 'npcs', n.i)" class="mon-name">{{ n.n }}</RouterLink>
-                            <small class="note">{{ n.shop.length }} items</small>
+                            <small class="note">{{ n.shop.length }} items <span class="src-tag" :title="n.shopSrc === 'miriel' ? 'Shop list from Miriel' : 'Not in Miriel\'s shop data; list from the codex (another server)'">{{ n.shopSrc }}</span></small>
                         </div>
                     </div>
                     <div class="icon-grid">

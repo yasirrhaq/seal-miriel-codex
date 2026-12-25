@@ -29,7 +29,18 @@ const nav = [
         ['crafts', 'Crafting', 'items', it(4371)],
         ['refining', 'Refining', 'items', it(432)],
     ]],
+    ['Systems', [
+        ['cooking', 'Cooking', 'items', it(5108)],
+        ['fusion', 'Fusion', 'items', it(28607)],
+        ['fishing', 'Fishing', 'items', it(48)],
+        ['gathering', 'Gathering', 'items', it(2)],
+        ['arcane', 'Arcane stones', 'items', it(26322)],
+        ['individuality', 'Individuality', 'items', it(30359)],
+        ['gems', 'Skill gems', 'items', it(27402)],
+        ['buffs', 'Buffs & debuffs', 'items', it(9288)],
+    ]],
     ['Other', [
+        ['my-list', 'My list', 'quests', () => ({})],
         ['pets', 'Pets', 'items', it(99)],
         ['leveling', 'Levelling guide', 'monsters', () => ({ img: 'monsters/m1.webp' })],
         ['exp', 'EXP calculator', 'items', it(13357)],

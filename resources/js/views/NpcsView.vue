@@ -34,7 +34,7 @@ const npc = computed(() => idx.npcs.get(props.id));
                 </ul>
             </section>
         </div>
-        <Refs title="Shop" type="items" :list="npc.shop ?? []" />
+        <Refs :title="npc.shopSrc === 'codex' ? 'Shop · codex list (not in Miriel shop data)' : 'Shop · Miriel'" type="items" :list="npc.shop ?? []" />
         <Refs title="Gives quests" type="quests" :list="idx.npcQuests[npc.i] ?? []" />
     </article>
 </template>

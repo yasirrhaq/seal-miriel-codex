@@ -65,6 +65,15 @@ const drops = computed(() => {
 });
 // only gear shows stats: quest items, materials etc. reuse those columns for other values
 const GEAR = new Set(['Weapon', 'Armor', 'Accessory', 'Costume', 'Pet', 'Guarder']);
+// where to farm: every monster dropping it, easiest tier first, with the map where most of them spawn
+const TIER_ORDER = { Common: 0, Uncommon: 1, Rare: 2, 'Very rare': 3 };
+const farm = computed(() => drops.value.map(([m, , group]) => {
+    const mon = idx.monsters.get(m);
+    const where = db.maps.filter(map => map.cnt?.[m]).map(map => [map.i, map.cnt[m]]).sort((a, b) => b[1] - a[1]);
+    return { mon, group, map: where[0], spawns: where.reduce((a, [, n]) => a + n, 0) };
+}).filter(x => x.mon && x.map)
+    .sort((a, b) => (TIER_ORDER[a.group] ?? 4) - (TIER_ORDER[b.group] ?? 4) || b.spawns - a.spawns || (a.mon.lv ?? 0) - (b.mon.lv ?? 0))
+    .slice(0, 6));
 const SOURCE = { miriel: 'Miriel', codex: 'Codex', 'miriel+codex': 'Miriel, extra fields from Codex' };
 </script>
 
@@ -134,6 +143,17 @@ const SOURCE = { miriel: 'Miriel', codex: 'Codex', 'miriel+codex': 'Miriel, extr
             <p class="note">Source: {{ letter.src === 'miriel' ? 'Miriel quest journal' : 'codex' }}</p>
         </section>
         <Refs title="Contains" type="items" :list="db.chests[item.i] ?? []" />
+        <section v-if="farm.length" class="card">
+            <h3>Where to farm <small>easiest drop tier first, then most spawns</small></h3>
+            <ol class="farm-list">
+                <li v-for="f in farm" :key="f.mon.i">
+                    <Ref type="monsters" :id="f.mon.i" :note="`Lv ${f.mon.lv}`" />
+                    <span class="tier" :data-tier="f.group">{{ f.group }}</span>
+                    <span class="note">at</span>
+                    <Ref type="maps" :id="f.map[0]" :note="`${f.map[1]} spawns`" />
+                </li>
+            </ol>
+        </section>
         <Refs title="Dropped by" type="monsters" :list="drops" />
         <Refs title="Sold by" type="npcs" :list="idx.soldBy[item.i] ?? []" />
         <Refs title="Found in" type="items" :list="idx.inBox[item.i] ?? []" />

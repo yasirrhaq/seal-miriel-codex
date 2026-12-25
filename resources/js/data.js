@@ -84,6 +84,16 @@ function buildIndexes() {
     for (const p of db.pets) for (const e of p.evo ?? []) if (e.to !== p.i) push(idx.petFrom, e.to, { ...e, from: p.i });
 }
 
+// bookmarks ("My list"): [{ type, id }] kept in this browser only
+const BM_KEY = 'codex-bookmarks';
+const readBm = () => { try { return JSON.parse(localStorage.getItem(BM_KEY) || '[]'); } catch { return []; } };
+export const bookmarks = reactive({ list: readBm() });
+export const isBookmarked = (type, id) => bookmarks.list.some(b => b.type === type && b.id === id);
+export function toggleBookmark(type, id) {
+    bookmarks.list = isBookmarked(type, id) ? bookmarks.list.filter(b => !(b.type === type && b.id === id)) : [{ type, id }, ...bookmarks.list];
+    try { localStorage.setItem(BM_KEY, JSON.stringify(bookmarks.list)); } catch {}
+}
+
 export const fmt = n => (n === undefined || n === null ? '—' : Number(n).toLocaleString('en-US'));
 export const signed = n => (n > 0 ? '+' : '') + fmt(n);
 export const uniq = list => [...new Set(list)];
