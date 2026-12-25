@@ -31,7 +31,7 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
         </div>
         <details class="card acc-d" open>
             <summary><span class="line-head">Simulator <small>{{ data.kinds[kind] }} · the refine window, try by try</small></span></summary>
-            <RefineSim :key="kind" :levels="levels" :runes="data.runes" :helpers="data.helpers" :kind="kind" />
+            <RefineSim :key="kind" :levels="levels" :runes="data.runes" :helpers="data.helpers" :special="data.special" :kind="kind" />
         </details>
         <details class="card acc-d" open>
         <summary><span class="line-head">Success rates <small>per refine level, with rune stones</small></span></summary>

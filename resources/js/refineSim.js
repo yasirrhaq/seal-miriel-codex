@@ -1,7 +1,7 @@
 // Refine simulation on the client's rate table. Rules, as the client applies them:
 //   success: +1 level; failure by `fail`: 0 stays, 2 destroyed, 3 destroyed if the item has a grade (G/DG/XG),
 //   otherwise drops to +(target - fp); a rune stone adds its % for its gem, only on tries for +4 and up.
-// Cash items follow their own description text (parseCash).
+// Cash items follow the refine table's limits and their own description (parseCash).
 
 export const RUNE_FEE = 10000;
 
@@ -22,27 +22,18 @@ export function failTo(row, next, graded) {
     return Math.max(0, next - row.fp);
 }
 
-// Cash (protection) item rules, read from the item's description (`d`, falling back to the refine table's text):
-//   { sure: gem name }                  100% success when that gem is used
-//   { keep | to, save, ... }            on a failure the item keeps its level / drops to +to (save = chance it works)
-//   only: 'special' | 'normal'          "exclusive to special items" / "cannot be used for special items" (special = G/DG/XG)
-//   hellscream                          Hellscream Vanguard refine only
-//   lv: { n: [a, b], g: [a, b] }        current-level range by item type; nexts: [..] the tries it covers;
-//   onlyBreak                           only stops the item breaking, accepted from +7 (G) / +8 (normal) as the window says
+// Cash item rules. Where the window takes it comes from the client's refine table (codex): k = refine kinds,
+// lo/hi = current-level range, sp = 0 normal items only / 1 special items only / 3 both. What it does comes from the
+// item's Miriel description (d), else the table's own line for it (text):
+//   sure          100% success
+//   keep | to     a failure keeps the level / drops to +to; save = chance it works
+//   nexts         the tries it covers (Refining Potion: tries for +7 and +8)
+//   onlyBreak     only stops the item breaking; taken from +7 (G / DG / XG) / +8 (normal), as the window says
 // null when the text describes none of these
-const GEMS = ['Pink Diamond', 'Diamond', 'Ruby', 'Crystal', 'Sapphire'];
-export function parseCash({ d, text } = {}) {
+export function parseCash({ d, text, k, lo = -1, hi = -1, sp = 0 } = {}) {
     const t = `${d ?? ''} ${text ?? ''}`;
-    const c = {};
-    if (/exclusive to special items|only for special items/i.test(t)) c.only = 'special';
-    else if (/cannot be used (?:for|to) refin\w* special items/i.test(t)) c.only = 'normal';
-    if (/hellscream vanguard/i.test(t)) c.hellscream = true;
-    if (/100% (?:refine )?success/i.test(t)) {
-        const gem = GEMS.find(g => (d ?? '').toLowerCase().includes(g.toLowerCase())); // Pink Diamond is checked before Diamond
-        return gem ? { ...c, sure: gem } : null;
-    }
-    const range = /from \+(\d+) to \+(\d+) \(\.N\) and \+(\d+) to \+(\d+)/i.exec(t);
-    if (range) c.lv = { n: [+range[1], +range[2]], g: [+range[3], +range[4]] };
+    const c = { kinds: k ?? null, sp, range: lo >= 0 ? [lo, hi] : null };
+    if (/100% (?:refine )?success|success is 100%/i.test(t)) return { ...c, sure: true };
     const nexts = /when the \+(\d+) or \+(\d+) refine is failed/i.exec(t);
     if (nexts) c.nexts = [+nexts[1], +nexts[2]];
     if (/will not downgrade|keeps? (?:its |the )?(?:refine )?level/i.test(t)) c.keep = true;
@@ -53,29 +44,29 @@ export function parseCash({ d, text } = {}) {
     }
     const save = /(\d+)% (?:possibility|chance)|by (\d+)%|has a (\d+)% (?:chance )?of/i.exec(t);
     c.save = save ? +(save[1] ?? save[2] ?? save[3]) / 100 : 1;
-    if (!c.lv && !c.nexts) c.onlyBreak = true;
+    if (!c.range && !c.nexts) c.onlyBreak = true;
     return c;
 }
 
 // lowest current level the window accepts a break guard at
 export const guardFrom = graded => (graded ? 7 : 8);
 
-// does the window take this cash item for a try from +lv? ctx: { graded, hellscream, gem (name of the try's gem) }
-export function cashOk(c, lv, { graded = false, hellscream = false, gem = '' } = {}) {
+// does the window take this cash item for a try from +lv? ctx: { graded, special (on the special-items list), kind }
+export function cashOk(c, lv, { graded = false, special = false, kind = '1' } = {}) {
     if (!c) return false;
-    if ((c.only === 'special' && !graded) || (c.only === 'normal' && graded) || (c.hellscream && !hellscream)) return false;
-    if (c.sure) return c.sure === gem;
-    if (c.lv) { const [a, b] = graded ? c.lv.g : c.lv.n; return lv >= a && lv <= b; }
+    if (c.kinds && !c.kinds.includes(+kind)) return false;
+    if ((c.sp === 0 && special) || (c.sp === 1 && !special)) return false;
+    if (c.range) return lv >= c.range[0] && lv <= c.range[1];
     if (c.nexts) return c.nexts.includes(lv + 1);
     return lv >= guardFrom(graded);
 }
 
 // one try from +lv: { ok, to (-1 = destroyed), p, gem, rune, cash (item spent), saved (the item changed the outcome) }
-// opts: { graded, rune, cash, hellscream, gemName(id) }; rate: the precomputed rateAt() for lv + 1
-export function step(levels, runes, lv, { graded = false, rune = false, cash = null, hellscream = false, gemName = () => '' } = {}, rng = Math.random, rate = rateAt(levels, runes, lv + 1, rune)) {
+// opts: { graded, special, kind, rune, cash }; rate: the precomputed rateAt() for lv + 1
+export function step(levels, runes, lv, { graded = false, special = false, kind = '1', rune = false, cash = null } = {}, rng = Math.random, rate = rateAt(levels, runes, lv + 1, rune)) {
     const next = lv + 1;
     const { row, rune: r } = rate;
-    const c = cashOk(cash, lv, { graded, hellscream, gem: gemName(row.gem) }) ? cash : null;
+    const c = cashOk(cash, lv, { graded, special, kind }) ? cash : null;
     const p = c?.sure ? 100 : rate.p;
     if (rng() * 100 < p) return { ok: true, to: next, p, gem: row.gem, rune: r, cash: !!c, saved: false };
     let to = failTo(row, next, graded), saved = false;

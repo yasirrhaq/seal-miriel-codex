@@ -42,38 +42,38 @@ test('+9 -> +10 succeeds at the +10 rate (15%) and otherwise breaks', () => {
 });
 
 const cash = id => parseCash(data.helpers.find(h => h.i === id));
-const name = { 432: 'Crystal', 433: 'Ruby', 434: 'Diamond', 3981: 'Pink Diamond' };
-const gemName = id => name[id] ?? '';
 
-test('cash item descriptions parse into rules', () => {
-    assert.deepEqual(cash(8027), { to: 7, save: 0.7, onlyBreak: true });            // Toolbox 1
-    assert.deepEqual(cash(8028), { nexts: [7, 8], to: 5, save: 1 });                // Refining Potion
-    assert.deepEqual(cash(13277), { only: 'special', to: 6, save: 1, onlyBreak: true });
-    assert.deepEqual(cash(35974), { hellscream: true, lv: { n: [8, 11], g: [7, 11] }, to: 6, save: 1 });
-    assert.deepEqual(cash(15583), { sure: 'Ruby' });
-    assert.deepEqual(cash(25814), { only: 'normal', sure: 'Ruby' });
-    assert.equal(cash(23745), null);                                                // ore, not a cash item
+test('cash items: limits from the refine table, effect from the description', () => {
+    assert.deepEqual(cash(8027), { kinds: [1, 2], sp: 0, range: null, to: 7, save: 0.7, onlyBreak: true });  // Toolbox 1
+    assert.deepEqual(cash(8028), { kinds: [1, 2], sp: 0, range: null, nexts: [7, 8], to: 5, save: 1 });     // Refining Potion
+    assert.deepEqual(cash(13277), { kinds: [1, 2, 4], sp: 1, range: null, to: 6, save: 1, onlyBreak: true }); // Special Toolbox 2
+    assert.deepEqual(cash(15583), { kinds: [1, 2], sp: 0, range: [3, 5], sure: true });                     // Blessed Ruby
+    assert.equal(cash(25270).sp, 3);                                                                       // Transcendence: any item
+    assert.equal(data.helpers.some(h => h.i === 28279), false); // "ITEM RUSAK" in Miriel: not the codex item, left out
 });
 
-test('the window takes a cash item only where its text allows', () => {
-    assert.equal(cashOk(cash(8046), 7, { graded: false }), false); // break guard: normal items from +8
-    assert.equal(cashOk(cash(8046), 7, { graded: true }), true);
-    assert.equal(cashOk(cash(13277), 9, { graded: false }), false); // special items only
-    assert.equal(cashOk(cash(8028), 6, {}), true);                  // try for +7
-    assert.equal(cashOk(cash(8028), 8, {}), false);                 // try for +9
-    assert.equal(cashOk(cash(35974), 8, { hellscream: false }), false);
-    assert.equal(cashOk(cash(35974), 11, { hellscream: true }), true);
-    assert.equal(cashOk(cash(15583), 4, { gem: 'Ruby' }), true);
-    assert.equal(cashOk(cash(15583), 7, { gem: 'Diamond' }), false);
-    assert.equal(cashOk(cash(25814), 4, { gem: 'Ruby', graded: true }), false);
+test('the window takes a cash item only where the table allows', () => {
+    assert.equal(cashOk(cash(8046), 8, {}), true);                   // Toolbox 2 on a normal item
+    assert.equal(cashOk(cash(8046), 8, { special: true }), false);   // ... not on a special item
+    assert.equal(cashOk(cash(13277), 8, { special: true }), true);   // Special Toolbox 2: special items only
+    assert.equal(cashOk(cash(13277), 8, {}), false);
+    assert.equal(cashOk(cash(8046), 7, { graded: false }), false);   // break guard: normal items from +8
+    assert.equal(cashOk(cash(8046), 7, { graded: true }), true);     // G / DG / XG from +7
+    assert.equal(cashOk(cash(8028), 6, {}), true);                   // potion: try for +7
+    assert.equal(cashOk(cash(8028), 8, {}), false);                  // ... not for +9
+    assert.equal(cashOk(cash(15583), 4, {}), true);                  // Blessed Ruby: +3 to +5
+    assert.equal(cashOk(cash(15583), 6, {}), false);
+    assert.equal(cashOk(cash(25270), 4, { special: true }), true);   // Transcendence: special too
+    assert.equal(cashOk(cash(8046), 8, { kind: '4' }), false);       // refine kinds from the table
 });
 
 test('cash items change the try the way their text says', () => {
     const fail = () => 0.99; // every try fails, every save roll works
-    assert.equal(step(gem, data.runes, 8, { cash: cash(8046), gemName }, fail).to, 7);  // +9 would break -> +7
-    assert.equal(step(gem, data.runes, 6, { cash: cash(8028), gemName }, fail).to, 5);  // +7 fail drops to +4 -> +5
-    assert.equal(step(gem, data.runes, 7, { cash: cash(8046), gemName }, fail).to, 3);  // normal +7: not taken yet
-    assert.equal(step(gem, data.runes, 5, { cash: cash(15583), gemName }, fail).ok, true); // blessed ruby: 100%
+    assert.equal(step(gem, data.runes, 8, { cash: cash(8046) }, fail).to, 7);   // +9 would break -> +7
+    assert.equal(step(gem, data.runes, 6, { cash: cash(8028) }, fail).to, 5);   // +7 fail drops to +4 -> +5
+    assert.equal(step(gem, data.runes, 7, { cash: cash(8046) }, fail).to, 3);   // normal +7: not taken yet
+    assert.equal(step(gem, data.runes, 5, { cash: cash(15583) }, fail).ok, true); // blessed ruby: 100%
+    assert.equal(step(gem, data.runes, 8, { cash: cash(8046), special: true }, fail).to, -1); // special item: Toolbox 2 not taken
 });
 
 test('picked rune ids only apply to their own gem', () => {

@@ -78,6 +78,10 @@ function cellEmpty(file, cell) {
 }
 // self-check: Dusk Shield's cell has pixels; a decoder bug would otherwise silently drop icons
 if (cellEmpty('itemicon1.png', 217)) throw new Error('PNG decoder self-check failed: itemicon1.png cell 217 reads as empty');
+// same item under one id? Names are translated differently ("Bat Wings" / "Bat's Wings"), so one shared word is enough;
+// no shared word means Miriel uses the id for another item ("Bundle ... Wing" / "Hellscream Core")
+const nameWords = n => new Set(String(n ?? '').toLowerCase().replace(/'s\b/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !['the', 'item', 'unknown'].includes(w)));
+const sameName = (a, b) => { const x = nameWords(b); return [...nameWords(a)].some(w => x.has(w)); };
 const items = new Map();
 for (const c of codexItems) {
     items.set(c.i, prune({
@@ -90,13 +94,15 @@ for (const c of codexItems) {
 }
 for (const [id, m] of mirielIndex) {
     const d = mirielDetail.get(id) ?? {};
-    const base = items.get(id) ?? { i: id, c: titleCase(m.category), s: titleCase(m.category) };
+    // Miriel wins: codex fields only fill gaps when the codex id is the same item
+    const same = items.has(id) && sameName(m.name, items.get(id).n);
+    const base = same ? items.get(id) : { i: id, c: titleCase(m.category), s: titleCase(m.category) };
     const stats = d.stats ? prune(Object.fromEntries(Object.entries(MIRIEL_STATS).map(([k, label]) => [label, d.stats[k]]))) : base.st;
     items.set(id, prune({
         ...base, n: m.name, lv: m.level, sell: m.sell, buy: d.buy ?? base.buy, fame: d.fame ?? base.fame,
         job: m.jobs?.length ? m.jobs : base.job, st: stats,
         im: m.icon !== null && m.atlas && !cellEmpty(m.atlas, m.icon % 256) ? ['micons/' + m.atlas, m.icon % 256] : base.im,
-        src: items.has(id) ? 'miriel+codex' : 'miriel',
+        src: same ? 'miriel+codex' : 'miriel',
     }));
 }
 const itemList = [...items.values()].sort((a, b) => a.i - b.i);
@@ -107,8 +113,9 @@ const opts = cx('item_options');
 const details = {};
 for (const it of itemList) {
     const rest = Object.fromEntries(Object.entries(it).filter(([k]) => !LIST_KEYS.includes(k)));
-    const text = mirielDetail.get(it.i)?.description || codexDesc[it.i];
-    const o = opts.items[it.i];
+    // Miriel wins: an item Miriel has keeps its own description (even none); the same id can be another item in the codex
+    const text = mirielIndex.has(it.i) ? mirielDetail.get(it.i)?.description || undefined : codexDesc[it.i];
+    const o = it.src === 'miriel' ? undefined : opts.items[it.i];
     // codex option columns, only the ones it marks verified
     const opt = o?.o ? prune(Object.fromEntries(opts.order.map((k, n) => [k, opts.labels[k].verified ? o.o[n] : 0])
         .filter(([, v]) => v).map(([k, v]) => [opts.labels[k].name + (opts.labels[k].unit === '%' ? ' %' : ''), v]))) : undefined;
@@ -404,9 +411,19 @@ write('pets.json', cx('pets').map(p => prune({ i: p.i, n: p.n, kind: p.kind, lv:
 write('chests.json', Object.fromEntries(Object.entries(cx('chests')).map(([id, [, list]]) => [id, list])));
 write('consumables.json', cx('consumables'));
 const refineExtra = cx('refine');
+// Miriel wins: a codex refine id that Miriel has as another item (or doesn't know) isn't the same thing there
+const sameItem = id => !mirielIndex.has(id) || sameName(mirielIndex.get(id).name, codexItems.find(c => c.i === id)?.n);
+const refineKinds = Object.keys(opts.refineKinds).filter(k => opts.refine[k].every(l => sameItem(l.gem)));
+const refineHelpers = (refineExtra.helpers ?? []).filter(h => sameItem(h.i) && !/^Unknown Item/.test(mirielIndex.get(h.i)?.name ?? ''));
+console.log(`refine: kinds ${refineKinds.join(',')} of ${Object.keys(opts.refineKinds).join(',')} (other gems are other items in Miriel); cash items ${refineHelpers.length} of ${refineExtra.helpers?.length}`);
 write('refine.json', {
-    kinds: opts.refineKinds, fail: opts.failModes, levels: opts.refine,
-    runes: refineExtra.runes, helpers: refineExtra.helpers?.map(h => prune({ i: h.i, text: h.text, d: details[Math.floor(h.i / 1000)]?.[h.i]?.d })), manuals: refineExtra.manuals, rules: refineExtra.rules,
+    kinds: Object.fromEntries(refineKinds.map(k => [k, opts.refineKinds[k]])), fail: opts.failModes,
+    levels: Object.fromEntries(refineKinds.map(k => [k, opts.refine[k]])),
+    runes: refineExtra.runes,
+    // helpers: k = refine kinds, lo/hi = current-level range (-1 = none), sp = 0 normal items only (left out by prune) / 1 special only / 3 both;
+    // d = the item's Miriel description, text = the codex refine table's line for it
+    helpers: refineHelpers.map(h => prune({ i: h.i, k: h.k, lo: h.lo, hi: h.hi, sp: h.sp, text: h.text, d: details[Math.floor(h.i / 1000)]?.[h.i]?.d })),
+    special: refineExtra.special, manuals: refineExtra.manuals, rules: refineExtra.rules,
 });
 const stats = cx('stats');
 write('exp.json', { maxLv: stats.maxLv, exp: stats.exp });

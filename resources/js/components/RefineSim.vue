@@ -7,24 +7,24 @@ import Thumb from './Thumb.vue';
 
 // The client's ITEM UPGRADE window on the codex rate table: item + gem + cash slot, rune stones, OK / Cancel.
 // The rules live in refineSim.js (tested in tests/js).
-const props = defineProps({ levels: Array, runes: Array, helpers: Array, kind: String });
+const props = defineProps({ levels: Array, runes: Array, helpers: Array, special: Array, kind: String });
 const N = 20000;
 const LOG_MAX = 200;
 const MAX_AUTO = 100000;
 const EQUIP = new Set(['Weapon', 'Armor', 'Accessory']);
 const GRADED = /\.(G|DG|XG)$/i;
 const maxLv = computed(() => props.levels.length);
-const hellscream = computed(() => props.kind === '3');
-const gemName = id => idx.items.get(id)?.n ?? '';
+const specialIds = computed(() => new Set(props.special ?? []));
 
 // equipment picker (optional: without one the window works as plain gear)
 const q = ref('');
 const gear = ref(null);
 const hits = computed(() => (q.value.trim().length < 2 ? [] : db.items.filter(r => EQUIP.has(r.c) && matches(r, q.value.trim())).slice(0, 8)));
-const s = reactive({ from: 0, to: maxLv.value, graded: false, cash: 0, auto: false });
+const s = reactive({ from: 0, to: maxLv.value, graded: false, special: false, cash: 0, auto: false });
 const pick = row => {
     gear.value = row;
     s.graded = GRADED.test(row.n);
+    s.special = specialIds.value.has(row.i);
     q.value = '';
     reset();
 };
@@ -39,22 +39,21 @@ const gradeText = computed(() => {
     const g = breakFrom(true), n = breakFrom(false);
     const mine = s.graded ? `G / DG / XG item: a failure from +${g} destroys it.` : `Normal item: a failure from +${n} destroys it; before that it drops.`;
     const other = g === n ? '' : s.graded ? ` A normal item would only break from +${n}.` : ` A G / DG / XG item breaks from +${g}.`;
-    return `${mine}${other} It also decides which cash items fit.`;
+    return `${mine}${other}`;
 });
 
-// cash items whose description says what they do; offered only when they fit this item and refine kind
-const gemTries = gem => props.levels.filter(l => gemName(l.gem) === gem).map(l => l.lv);
-const allCash = computed(() => (props.helpers ?? []).map(h => ({ i: h.i, c: parseCash(h), row: idx.items.get(h.i) }))
-    .filter(h => h.c && h.row && !/^Unknown Item/.test(h.row.n)));
-const fits = c => !((c.only === 'special' && !s.graded) || (c.only === 'normal' && s.graded) || (c.hellscream && !hellscream.value) || (c.sure && !gemTries(c.sure).length));
+// cash items the table allows on this item type and refine kind, each with when it works
+const allCash = computed(() => (props.helpers ?? []).map(h => ({ i: h.i, c: parseCash(h), row: idx.items.get(h.i) })).filter(h => h.c && h.row));
+const fits = c => !((c.kinds && !c.kinds.includes(+props.kind)) || (c.sp === 0 && s.special) || (c.sp === 1 && !s.special)
+    || (c.range && c.range[0] >= maxLv.value));
 const cashList = computed(() => allCash.value.filter(h => fits(h.c)));
 const cashItem = computed(() => cashList.value.find(h => h.i === +s.cash) ?? null);
 watch(cashList, list => { if (!list.some(h => h.i === +s.cash)) s.cash = 0; });
 function when(c) {
-    if (c.sure) { const t = gemTries(c.sure); return `100% success on ${c.sure} tries (+${t[0]} to +${t.at(-1)})`; }
+    if (c.sure) return `100% success from +${c.range[0]} to +${c.range[1]}`;
     const keep = c.keep ? 'keeps the level' : c.to >= guardFrom(s.graded) ? `keeps the level up to +${c.to}, higher drops to +${c.to}` : `drops to +${c.to} instead`;
     const odds = c.save < 1 ? ` (${Math.round(c.save * 100)}% of the time)` : '';
-    if (c.lv) { const [x, y] = s.graded ? c.lv.g : c.lv.n; return `from +${x} to +${y}: a failure ${keep}${odds}`; }
+    if (c.range) return `from +${c.range[0]} to +${c.range[1]}: a failure ${keep}${odds}`;
     if (c.nexts) return `on tries for +${c.nexts.join(' and +')}: a failure ${keep}${odds}`;
     return `from +${guardFrom(s.graded)}: stops it breaking, ${keep}${odds}`;
 }
@@ -65,7 +64,7 @@ const toggleRune = r => {
     const others = runeSel.value.filter(id => props.runes.find(x => x.i === id)?.gem !== r.gem);
     runeSel.value = runeSel.value.includes(r.i) ? others : [...others, r.i];
 };
-const opts = () => ({ graded: s.graded, rune: runeSel.value, cash: cashItem.value?.c ?? null, hellscream: hellscream.value, gemName });
+const opts = () => ({ graded: s.graded, special: s.special, kind: props.kind, rune: runeSel.value, cash: cashItem.value?.c ?? null });
 
 // the window's state: current level, destroyed, running tally and history
 const lv = ref(0);
@@ -79,7 +78,7 @@ const stats = ref(null);
 const reached = computed(() => !broken.value && lv.value >= +s.to);
 const done = computed(() => broken.value || reached.value || lv.value >= maxLv.value);
 const cur = computed(() => (broken.value || lv.value >= maxLv.value ? null : rateAt(props.levels, props.runes, lv.value + 1, runeSel.value)));
-const cashNow = computed(() => !!cur.value && cashOk(cashItem.value?.c, lv.value, { graded: s.graded, hellscream: hellscream.value, gem: gemName(cur.value.row.gem) }));
+const cashNow = computed(() => !!cur.value && cashOk(cashItem.value?.c, lv.value, { graded: s.graded, special: s.special, kind: props.kind }));
 const chance = computed(() => (cashNow.value && cashItem.value.c.sure ? 100 : cur.value?.p));
 // a rune can be set any time; it counts only on tries for +4 and up with its own gem
 const runeNow = r => !!cur.value && lv.value >= 3 && cur.value.row.gem === r.gem;
@@ -164,6 +163,8 @@ const pct = v => `${v.toFixed(v < 1 ? 2 : 1)}%`;
             </div>
             <label class="check" :title="gear ? 'Set by the picked item' : ''"><input v-model="s.graded" type="checkbox" :disabled="!!gear" @change="reset"> G / DG / XG item</label>
             <p class="note rs-grade">{{ gradeText }}</p>
+            <label class="check" :title="gear ? 'Set by the picked item' : ''"><input v-model="s.special" type="checkbox" :disabled="!!gear" @change="reset"> Special item</label>
+            <p class="note rs-grade">{{ s.special ? 'On the client’s special-items list: only special toolboxes (and Transcendence gems) are taken.' : 'Not a special item: special toolboxes aren’t taken.' }}</p>
 
             <section class="upg" aria-label="Item upgrade">
                 <h3 class="upg-title">Item upgrade</h3>
@@ -263,7 +264,7 @@ const pct = v => `${v.toFixed(v < 1 ? 2 : 1)}%`;
                 </template>
                 <p v-else class="note">Uses the rune stones, grade and cash item set in the window.</p>
             </section>
-            <p class="note">Rates are the client's table (codex, another server); Miriel's server makes the real roll and may differ. Cash items work as their own description says (level range, item type, gem); a toolbox that only stops breaking is taken from +7 on G / DG / XG items and +8 on normal items, as the window says, and “special items” is read as G / DG / XG. The refine fee isn't recorded, so only the rune stone fee (10,000 Cegel) is counted.</p>
+            <p class="note">Rates are the client's table (codex, another server); Miriel's server makes the real roll and may differ. Cash items work as their own description says (level range, item type, gem); a toolbox that only stops breaking is taken from +7 on G / DG / XG items and +8 on normal items, as the window says, which cash item fits which item (normal / special, level range, refine kind) is the client’s refine table, and the special-items list is the client’s (codex). The refine fee isn't recorded, so only the rune stone fee (10,000 Cegel) is counted.</p>
         </div>
     </div>
 </template>
