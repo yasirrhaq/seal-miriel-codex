@@ -45,7 +45,7 @@ const cash = id => parseCash(data.helpers.find(h => h.i === id));
 
 test('cash items: limits from the refine table, effect from the description', () => {
     assert.deepEqual(cash(8027), { kinds: [1, 2], sp: 0, range: null, to: 7, save: 0.7, onlyBreak: true });  // Toolbox 1
-    assert.deepEqual(cash(8028), { kinds: [1, 2], sp: 0, range: null, nexts: [7, 8], to: 5, save: 1 });     // Refining Potion
+    assert.deepEqual(cash(8028), { kinds: [1, 2], sp: 0, range: null, nexts: [7, 8, 9], to: 5, save: 1, player: true }); // Refining Potion
     assert.deepEqual(cash(13277), { kinds: [1, 2, 4], sp: 1, range: null, to: 6, save: 1, onlyBreak: true }); // Special Toolbox 2
     assert.deepEqual(cash(15583), { kinds: [1, 2], sp: 0, range: [3, 5], sure: true });                     // Blessed Ruby
     assert.equal(cash(25270).sp, 3);                                                                       // Transcendence: any item
@@ -60,7 +60,9 @@ test('the window takes a cash item only where the table allows', () => {
     assert.equal(cashOk(cash(8046), 7, { graded: false }), false);   // break guard: normal items from +8
     assert.equal(cashOk(cash(8046), 7, { graded: true }), true);     // G / DG / XG from +7
     assert.equal(cashOk(cash(8028), 6, {}), true);                   // potion: try for +7
-    assert.equal(cashOk(cash(8028), 8, {}), false);                  // ... not for +9
+    assert.equal(cashOk(cash(8028), 8, {}), true);                   // ... and +9 (player report)
+    assert.equal(cashOk(cash(8028), 9, {}), false);                  // ... not for +10
+    assert.deepEqual(cash(8194).nexts, [7, 8, 9]);                   // [Event] potion: same
     assert.equal(cashOk(cash(15583), 4, {}), true);                  // Blessed Ruby: +3 to +5
     assert.equal(cashOk(cash(15583), 6, {}), false);
     assert.equal(cashOk(cash(25270), 4, { special: true }), true);   // Transcendence: special too

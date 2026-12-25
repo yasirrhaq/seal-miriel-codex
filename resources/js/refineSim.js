@@ -30,7 +30,9 @@ export function failTo(row, next, graded) {
 //   nexts         the tries it covers (Refining Potion: tries for +7 and +8)
 //   onlyBreak     only stops the item breaking; taken from +7 (G / DG / XG) / +8 (normal), as the window says
 // null when the text describes none of these
-export function parseCash({ d, text, k, lo = -1, hi = -1, sp = 0 } = {}) {
+// player report (2026-12-26): both Albereo's Refining Potions work on tries for +7 to +9; the item text says +7 or +8
+const PLAYER = { 8028: { nexts: [7, 8, 9] }, 8194: { nexts: [7, 8, 9] } };
+export function parseCash({ i, d, text, k, lo = -1, hi = -1, sp = 0 } = {}) {
     const t = `${d ?? ''} ${text ?? ''}`;
     const c = { kinds: k ?? null, sp, range: lo >= 0 ? [lo, hi] : null };
     if (/100% (?:refine )?success|success is 100%/i.test(t)) return { ...c, sure: true };
@@ -44,6 +46,7 @@ export function parseCash({ d, text, k, lo = -1, hi = -1, sp = 0 } = {}) {
     }
     const save = /(\d+)% (?:possibility|chance)|by (\d+)%|has a (\d+)% (?:chance )?of/i.exec(t);
     c.save = save ? +(save[1] ?? save[2] ?? save[3]) / 100 : 1;
+    if (PLAYER[i]) Object.assign(c, PLAYER[i], { player: true });
     if (!c.range && !c.nexts) c.onlyBreak = true;
     return c;
 }

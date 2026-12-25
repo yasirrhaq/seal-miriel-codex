@@ -54,7 +54,7 @@ function when(c) {
     const keep = c.keep ? 'keeps the level' : c.to >= guardFrom(s.graded) ? `keeps the level up to +${c.to}, higher drops to +${c.to}` : `drops to +${c.to} instead`;
     const odds = c.save < 1 ? ` (${Math.round(c.save * 100)}% of the time)` : '';
     if (c.range) return `from +${c.range[0]} to +${c.range[1]}: a failure ${keep}${odds}`;
-    if (c.nexts) return `on tries for +${c.nexts.join(' and +')}: a failure ${keep}${odds}`;
+    if (c.nexts) return `on tries for +${c.nexts[0]} to +${c.nexts.at(-1)}: a failure ${keep}${odds}${c.player ? ' (player report)' : ''}`;
     return `from +${guardFrom(s.graded)}: stops it breaking, ${keep}${odds}`;
 }
 
