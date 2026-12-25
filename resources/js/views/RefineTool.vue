@@ -30,8 +30,8 @@ const MANUAL = { G: 'G items', Ac: 'Accuracy [Ac] items', A: 'Attack speed [A] i
             <button v-for="(label, k) in data.kinds" :key="k" type="button" role="tab" :aria-selected="kind === k" :class="{ on: kind === k }" @click="kind = k">{{ label }}</button>
         </div>
         <details class="card acc-d" open>
-            <summary><span class="line-head">Simulator <small>{{ data.kinds[kind] }} · try a refine from one level to another</small></span></summary>
-            <RefineSim :key="kind" :levels="levels" :runes="data.runes" :rules="data.rules" />
+            <summary><span class="line-head">Simulator <small>{{ data.kinds[kind] }} · the refine window, try by try</small></span></summary>
+            <RefineSim :key="kind" :levels="levels" :runes="data.runes" :helpers="data.helpers" />
         </details>
         <details class="card acc-d" open>
         <summary><span class="line-head">Success rates <small>per refine level, with rune stones</small></span></summary>
