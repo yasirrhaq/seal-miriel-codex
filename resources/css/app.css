@@ -590,3 +590,4 @@ td.down { color: var(--soft); }
 .spawn-map { overflow: visible; }
 .spawn-map > img { border-radius: var(--radius); }
 .map-pop { width: auto; max-height: none; min-height: 0; overflow-y: auto; box-sizing: border-box; }
+.kind-tag.as-btn:hover { text-decoration: none; }

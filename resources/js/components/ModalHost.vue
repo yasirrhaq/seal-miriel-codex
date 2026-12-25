@@ -6,14 +6,17 @@ import { TYPES } from '../data.js';
 // Shows the record named by ?m=<type>-<id> in a native <dialog>; Back, Esc, ✕ and the backdrop close it.
 const views = import.meta.glob('../views/*View.vue');
 const comps = {};
-const comp = type => (comps[type] ??= defineAsyncComponent(views[`../views/${TYPES[type]}View.vue`]));
+// modal-only types: no list page of their own (a quest chain opens from an exchange)
+const MODAL_ONLY = { chain: 'Chain' };
+const viewName = type => TYPES[type] ?? MODAL_ONLY[type];
+const comp = type => (comps[type] ??= defineAsyncComponent(views[`../views/${viewName(type)}View.vue`]));
 
 const route = useRoute();
 const router = useRouter();
 const dlg = ref(null);
 const target = computed(() => {
     const m = /^([a-z]+)-(\d+)$/.exec(String(route.query.m ?? ''));
-    return m && TYPES[m[1]] ? { type: m[1], id: +m[2] } : null;
+    return m && viewName(m[1]) ? { type: m[1], id: +m[2] } : null;
 });
 
 watch(target, async t => {

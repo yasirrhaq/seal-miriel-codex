@@ -1,12 +1,12 @@
 <script setup>
-import { ref, computed } from 'vue';
-import { idx, fmt } from '../data.js';
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { idx, fmt, modalTo } from '../data.js';
 import Ref from './Ref.vue';
-import QuestChain from './QuestChain.vue';
 
 // One NPC trade: what it gives at a glance, then the hand-in -> reward columns. Negative Cegel is a fee.
 const props = defineProps({ e: Object });
-const showChain = ref(false);
+const route = useRoute();
 const gives = computed(() => [
     props.e.exp && ['exp', 'EXP'],
     props.e.fame && ['fame', 'Fame'],
@@ -30,16 +30,13 @@ const gives = computed(() => [
             <Ref v-if="e.quest" type="quests" :id="e.quest" note="quest" />
             <span v-else-if="e.qname" class="badge soft">{{ e.qname }}</span>
             <template v-if="e.needs">
-                <button v-if="typeof e.needs === 'number'" type="button" class="kind-tag needs as-btn" :aria-expanded="showChain" @click="showChain = !showChain">
-                    Needs quest first {{ showChain ? '▾' : '▸' }}
-                </button>
+                <RouterLink v-if="typeof e.needs === 'number'" :to="modalTo(route, 'chain', e.needs)" class="kind-tag needs as-btn" title="See every quest to do first">Needs quest first ↗</RouterLink>
                 <span v-else class="kind-tag needs">Needs quest first</span>
                 <Ref v-if="typeof e.needs === 'number'" type="quests" :id="e.needs" />
                 <span v-else class="badge soft">{{ e.needs }}</span>
             </template>
             <span class="src-tag" :title="e.codexRw ? 'Reward values filled from the codex quest' : 'From Miriel NPC dialogue'">{{ e.codexRw ? 'codex' : 'Miriel' }}</span>
         </div>
-        <QuestChain v-if="showChain && typeof e.needs === 'number'" :id="e.needs" />
         <div class="trade-io">
             <div class="trade-col">
                 <span class="col-label">You give</span>
