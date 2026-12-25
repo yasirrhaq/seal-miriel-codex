@@ -7,7 +7,7 @@ built by Vite. No database or API; all game data is static JSON in `public/data/
 Pages: monsters (card grid), items, sets, compare, skills, maps, NPCs, NPC shops, quests,
 crafting, refining, pets and an EXP calculator. Clicking any record opens it in a modal
 (`?m=items-260`), so links stay shareable and Back closes it; old `/items/260` links redirect there.
-Dark/light theme follows the OS until toggled.
+Dark/light theme follows the OS until toggled. UI rules (chips, filter bars, layout, source labels) are in DESIGN.md.
 
 ## Data
 

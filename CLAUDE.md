@@ -1,3 +1,7 @@
+# Seal Miriel Codex
+
+UI work must follow **DESIGN.md** (chips, filter bars, layout, data-honesty rules). Read it before changing any page or component.
+
 <laravel-boost-guidelines>
 # Laravel Application
 

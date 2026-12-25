@@ -603,3 +603,9 @@ td.down { color: var(--soft); }
 .farm-list { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: .4rem; }
 .farm-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .bm { display: inline-flex; align-items: center; gap: 2px; }
+
+/* chips in a row sit on one centre line and keep their own height (rows of mixed chips used to stretch them) */
+.refs, .evo-row, .trade-kind, .badges, .gives { align-items: center; }
+.badge, .src-tag, .kind-tag, .give-tag, .chip { align-self: center; line-height: 1.4; white-space: nowrap; }
+/* source tag: same pill as a badge, outlined so it reads as metadata, not a value */
+.src-tag { margin-left: auto; font-size: .68rem; font-weight: 600; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); background: none; }
