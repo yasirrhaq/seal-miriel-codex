@@ -52,7 +52,7 @@ const cashItem = computed(() => cashList.value.find(h => h.i === +s.cash) ?? nul
 watch(cashList, list => { if (!list.some(h => h.i === +s.cash)) s.cash = 0; });
 function when(c) {
     if (c.sure) { const t = gemTries(c.sure); return `100% success on ${c.sure} tries (+${t[0]} to +${t.at(-1)})`; }
-    const keep = c.keep ? 'keeps the level' : `drops to +${c.to} instead`;
+    const keep = c.keep ? 'keeps the level' : c.to >= guardFrom(s.graded) ? `keeps the level up to +${c.to}, higher drops to +${c.to}` : `drops to +${c.to} instead`;
     const odds = c.save < 1 ? ` (${Math.round(c.save * 100)}% of the time)` : '';
     if (c.lv) { const [x, y] = s.graded ? c.lv.g : c.lv.n; return `from +${x} to +${y}: a failure ${keep}${odds}`; }
     if (c.nexts) return `on tries for +${c.nexts.join(' and +')}: a failure ${keep}${odds}`;
