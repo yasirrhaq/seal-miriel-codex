@@ -205,7 +205,7 @@ write('skilltree.json', {
 
 // ---------- quests: slim index + full records bucketed by 100 ----------
 const quests = cx('quests');
-write('quests.json', quests.map(q => prune({ i: q.i, n: q.n, t: q.t, lv: q.lv?.[0], giver: q.giver, maps: q.maps })));
+write('quests.json', quests.map(q => prune({ i: q.i, n: q.n, t: q.t, flag: q.flag, lv: q.lv?.[0], giver: q.giver, maps: q.maps })));
 const qb = {};
 for (const q of quests) (qb[Math.floor(q.i / 100)] ??= []).push(q);
 for (const [b, list] of Object.entries(qb)) write(`quests/${b}.json`, list);

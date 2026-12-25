@@ -12,6 +12,7 @@ const data = ref(null);
 const failed = ref(false);
 const focus = ref(null);
 const showNpcs = ref(true);
+const showMons = ref(true);
 
 async function fetchPoints() {
     data.value = null;
@@ -46,28 +47,31 @@ function pick(e) {
         const key = kind + id;
         if (d <= RADIUS && (!near.has(key) || near.get(key).d > d)) near.set(key, { kind, id, d, color });
     };
-    for (const m of mons.value) if (focus.value === null || focus.value === m.id) for (const [x, y] of m.pts) consider('monsters', m.id, x, y, m.color);
+    if (showMons.value) for (const m of mons.value) if (focus.value === null || focus.value === m.id) for (const [x, y] of m.pts) consider('monsters', m.id, x, y, m.color);
     if (showNpcs.value) for (const [id, pts] of data.value.npcs ?? []) for (const [x, y] of pts) consider('npcs', id, x, y, '#fff');
     const hits = [...near.values()].sort((a, b) => a.d - b.d).slice(0, 6)
         .map(h => ({ ...h, row: idx[h.kind].get(h.id) }));
     pop.value = hits.length ? { x: pt.x, y: pt.y, hits } : null;
 }
+const POP_W = 280;
 const popStyle = computed(() => {
     if (!pop.value) return null;
-    const { x, y } = pop.value;
-    // open toward the roomier side so the card stays inside the map
+    const x = (pop.value.x / 512) * 100, y = (pop.value.y / 512) * 100;
+    // centred on the dot but clamped inside the map; opens toward the side with more room and never taller than it
+    const below = y < 50;
     return {
-        left: x > 256 ? 'auto' : `calc(${(x / 512) * 100}% + 12px)`,
-        right: x > 256 ? `calc(${100 - (x / 512) * 100}% + 12px)` : 'auto',
-        top: y > 300 ? 'auto' : `${(y / 512) * 100}%`,
-        bottom: y > 300 ? `${100 - (y / 512) * 100}%` : 'auto',
+        width: `min(${POP_W}px, calc(100% - 8px))`,
+        left: `clamp(4px, calc(${x}% - ${POP_W / 2}px), calc(100% - min(${POP_W}px, calc(100% - 8px)) - 4px))`,
+        top: below ? `calc(${y}% + 12px)` : 'auto',
+        bottom: below ? 'auto' : `calc(${100 - y}% + 12px)`,
+        maxHeight: below ? `calc(${100 - y}% - 16px)` : `calc(${y}% - 16px)`,
     };
 });
 // a waypoint is an NPC marker named like one of this map's gates ("To Lime"); the gate says where it leads
 const gateTo = row => props.map.gates?.find(g => g.n === row?.n)?.to;
 const drops = row => (row?.drops ?? []).flatMap(([, ids]) => ids).slice(0, 6);
 watch(() => props.map.i, () => (pop.value = null));
-watch([focus, showNpcs], () => (pop.value = null));
+watch([focus, showNpcs, showMons], () => (pop.value = null));
 // Esc closes the card first instead of the whole modal
 function onKey(e) {
     if (e.key === 'Escape' && pop.value) {
@@ -88,7 +92,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
             <div class="spawn-map">
                 <img :src="'/data/' + map.img" :alt="`Map of ${map.n}`">
                 <svg v-if="data" ref="svg" viewBox="0 0 512 512" aria-hidden="true" @click="pick">
-                    <g v-for="m in mons" :key="m.id" :class="{ dim: focus !== null && focus !== m.id }" :fill="m.color">
+                    <g v-for="m in showMons ? mons : []" :key="m.id" :class="{ dim: focus !== null && focus !== m.id }" :fill="m.color">
                         <circle v-for="([x, y], n) in m.pts" :key="n" :cx="x" :cy="y" :r="focus === m.id ? 6 : 4.5"><title>{{ m.row?.n ?? '#' + m.id }}</title></circle>
                     </g>
                     <g v-if="showNpcs" class="npc-pts">
@@ -134,7 +138,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
                 </div>
             </div>
             <div class="legend">
-                <label class="npc-toggle"><input v-model="showNpcs" type="checkbox"> NPCs <span class="swatch npc"></span></label>
+                <div class="map-toggles">
+                    <label class="npc-toggle"><input v-model="showNpcs" type="checkbox"> NPCs <span class="swatch npc"></span></label>
+                    <label class="npc-toggle"><input v-model="showMons" type="checkbox"> Monsters <span class="swatch mon"></span></label>
+                </div>
                 <p v-if="!data" class="note" role="status">Loading spawn points…</p>
                 <p v-else-if="!mons.length" class="note">No recorded spawn points.</p>
                 <ul v-else>

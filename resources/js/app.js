@@ -18,6 +18,7 @@ const router = createRouter({
         { path: '/compare', component: view('CompareTool') },
         { path: '/refining', component: view('RefineTool') },
         { path: '/exp', component: view('ExpTool') },
+        { path: '/leveling', component: view('LevelingTool') },
         { path: '/story', component: view('StoryTool') },
         { path: '/dungeons', component: view('DungeonsTool') },
         { path: '/letters', component: view('LettersTool') },

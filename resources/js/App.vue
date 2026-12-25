@@ -31,6 +31,7 @@ const nav = [
     ]],
     ['Other', [
         ['pets', 'Pets', 'items', it(99)],
+        ['leveling', 'Levelling guide', 'monsters', () => ({ img: 'monsters/m1.webp' })],
         ['exp', 'EXP calculator', 'items', it(13357)],
     ]],
 ];

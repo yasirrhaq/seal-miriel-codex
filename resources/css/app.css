@@ -564,3 +564,29 @@ td.down { color: var(--soft); }
 .src-tag { margin-left: auto; font-size: .66rem; font-weight: 600; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 .35rem; }
 .trade .trade-kind .ref { width: auto; height: auto; min-height: 0; padding: .1rem .5rem .1rem .25rem; border-radius: 999px; }
 .pop-actions .btn.go { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- levelling guide ---------- */
+.step-no.lvl { font-size: .72rem; }
+.spot { display: flex; flex-direction: column; gap: .45rem; padding: .6rem .7rem; border-radius: var(--radius-sm); background: var(--surface-2); }
+.spot.best { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.spot-head { display: flex; align-items: center; gap: .6rem; }
+.spot-head small { display: block; }
+.spot-name { font-weight: 650; color: var(--ink); }
+.spot.best .spot-name { color: var(--accent); }
+.spot-mons { display: flex; flex-wrap: wrap; gap: .35rem; }
+.spot .ref { background: var(--surface); }
+
+.kind-tag.as-btn { border: 0; height: auto; cursor: pointer; font: inherit; font-size: .7rem; font-weight: 700; }
+.kind-tag.as-btn:hover { filter: brightness(1.15); }
+.quest-chain { padding: .5rem .6rem; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-direction: column; gap: .35rem; }
+.chain-list { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: .3rem; }
+.chain-list .ref { background: var(--surface); }
+.trade .quest-chain .ref { width: auto; height: auto; min-height: 0; }
+.map-toggles { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.map-toggles .npc-toggle { margin-bottom: .5rem; }
+.swatch.mon { display: inline-block; background: hsl(130 75% 60%); }
+
+/* map popup: the map box no longer clips it; the card sizes itself to the room it has */
+.spawn-map { overflow: visible; }
+.spawn-map > img { border-radius: var(--radius); }
+.map-pop { width: auto; max-height: none; min-height: 0; overflow-y: auto; box-sizing: border-box; }
